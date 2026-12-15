@@ -296,6 +296,46 @@ class SettingsScreen extends StatelessWidget {
                   }
                 },
               ),
+              const Divider(height: 0.5, indent: 58),
+              ListTile(
+                leading: _iosBadge(
+                    CupertinoIcons.sparkles, const Color(0xFF111315)),
+                title: Text(l10n.t('体验续费灵动胶囊', '體驗續費靈動膠囊',
+                    'Preview Renewal Dynamic Island')),
+                subtitle: Text(l10n.t(
+                  '续费当天在灵动岛/实时胶囊同屏展示全部待续费应用图标',
+                  '續費當天在靈動島/即時膠囊同屏展示全部待續費應用圖示',
+                  'Shows all due app icons together in a Live Updates capsule on renewal day',
+                )),
+                trailing: const Icon(CupertinoIcons.chevron_forward, size: 16),
+                onTap: () async {
+                  final ok = await NotificationService.instance
+                      .sendTestLiveIsland(
+                    store.subscriptions,
+                    primaryCurrency: store.primaryCurrency,
+                    exchangeRates: store.exchangeRates,
+                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          ok
+                              ? l10n.t(
+                                  '已发送灵动胶囊通知，请在系统灵动岛或通知栏查看多应用图标展示',
+                                  '已發送靈動膠囊通知，請在系統靈動島或通知列查看多應用圖示展示',
+                                  'Dynamic Island capsule sent — check your status bar / shade',
+                                )
+                              : l10n.t(
+                                  '当前为桌面/Web 预览环境，打包安装 Android APK 后可体验灵动胶囊',
+                                  '目前為桌面/Web 預覽環境，安裝 Android APK 後可體驗靈動膠囊',
+                                  'Web preview mode — install Android APK to preview Live Island',
+                                ),
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
             ],
           ),
 

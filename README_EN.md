@@ -8,19 +8,19 @@
 
 # Subly · 订记
 
-**Original Liquid Glass Android Subscription Manager · 26 Live FX Rates · 15 Low-Price Regions · Family AA · Native Widgets**
+**Original Liquid Glass Android Subscription Manager · Price Watch 2.0 (18 Services × 26 Countries) · Renewal Dynamic Island · Family AA · Native Widgets**
 
 [简体中文](./README.md) · [繁體中文](./README_ZH_HANT.md) · **English**
 
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_Independent_Work-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.2.0-10B981?style=for-the-badge" alt="v1.2.0" />
+  <img src="https://img.shields.io/badge/Release-v1.3.0-10B981?style=for-the-badge" alt="v1.3.0" />
   <img src="https://img.shields.io/badge/Price-Free_Forever-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.2.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
+**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.3.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,12 +62,12 @@
 
 ---
 
-## ⚙️ Detailed Feature Specifications (`v1.2.0`)
+## ⚙️ Detailed Feature Specifications (`v1.3.0`)
 
-### 1. 🪪 3D Liquid Glass Wallet & 58+ Brand Presets
+### 1. 🪪 3D Liquid Glass Wallet & 60+ Brand Presets
 - **Three Switchable Views**: **3D Spiral Deck**, **Flat Cards**, and **Compact List**, paired with tactile press feedback.
-- **58+ Global & Regional Presets**: Ready-to-pick vector icons and custom card skins for ChatGPT, Claude, Google AI, Spotify, Netflix, YouTube, iCloud+, Apple Music, Cursor, QQ Music, NetEase Cloud Music, Bilibili, 88VIP, JD PLUS, Baidu Netdisk, plus full custom card creation.
-- **6 Billing Cycles with Smart Date Clamping**: Weekly, Monthly, Quarterly, Semi-Annual, Yearly, and Lifetime plans; switching cycles or start dates auto-calculates the next billing date with leap-year and short-month clamping.
+- **60+ Global & Regional Presets**: Ready-to-pick vector icons and custom card skins for ChatGPT Plus / **ChatGPT Go ($8)** / **ChatGPT Business ($25/seat, 2+ seats)**, Claude, Google AI, Spotify, Netflix, YouTube, iCloud+, Apple Music, Cursor, QQ Music, NetEase Cloud Music, Bilibili, 88VIP, JD PLUS, Baidu Netdisk, plus full custom card creation.
+- **6 Billing Cycles & Auto-Renewal Roll-Forward**: Weekly, Monthly, Quarterly, Semi-Annual, Yearly, and Lifetime plans; active auto-renewing plans automatically advance to the next billing cycle upon renewal completion and log wallet deductions cleanly with end-of-month clamping.
 - **Privacy Mask & 1-Tap Bill Share Card**: Blur sensitive names and amounts everywhere, or generate **3× HD Subscription Bill Cards** (Light Glass / Obsidian Gold, with Privacy Mask toggle) to save or share directly.
 
 ### 2. 📊 Spend Overview, Analytics & Monthly Budget
@@ -80,11 +80,11 @@
 - **Live Next-Charge Timer**: Real-time `Xd HH:MM:SS` countdown with cycle progress bar.
 - **Month & Annual Heatmap Views**: Inspect monthly charge density across all 12 months, plus per-subscription YTD total and months subscribed.
 
-### 4. 📉 Live Web Price Watch, Historical Date Lookup & 15 Low-Price Regions
-- **9 Monitored Global Services (6 Live-Scraped from Official Web Pages)**: Covers ChatGPT Plus, Claude Pro (3 official web tiers live), Google AI Pro, Spotify (18 regions live), YouTube Premium, Netflix 4K (16 official Help Center regions live), iCloud+ 200GB (17 Apple regions live), Cursor (Plus/Premium/Super tiers live), and Obsidian Sync (annual/monthly live).
-- **Search, Subscribed Filter, Savings & 1-Tap Add**: Search by service/region/currency, filter by "Mine" (subscribed), view `% Saved` badges vs. benchmark region, clear `Live / Ref` source pills, quick history date presets (`7D / 30D / 90D / All-time low`), and tap any regional quote to prefill the Add Subscription form.
-- **Cloudflare Worker + KV Snapshots**: Scrapes live official web pricing and stores daily snapshots; drag the interactive step-line chart or open the **History Lookup** date picker to query any past date.
-- **15 Low-Price Regions Compared Live**: Converts every region automatically into your primary currency with `All / Common / Low-Price` filters across **Philippines (`PHP`), Turkey (`TRY`), Nigeria (`NGN`), India (`INR`), Argentina (`ARS`), Ukraine (`UAH`), Brazil (`BRL`), Pakistan (`PKR`), Egypt (`EGP`), Indonesia (`IDR`), Malaysia (`MYR`), Thailand (`THB`), Vietnam (`VND`), South Africa (`ZAR`), and Colombia (`COP`)**, highlighting live-fetched quotes and the cheapest store.
+### 4. 📉 Price Watch 2.0: 18 Services × All 26 Countries
+- **18 Monitored Global Services**: Covers ChatGPT (Plus / Go / Business), Claude Pro/Max, Spotify (24 regions live), Apple Music (21 regions live), Netflix 4K (25 regions live), iCloud+ 200GB (24 regions live), YouTube Premium, Disney+, Google AI Pro, Microsoft 365, Cursor, GitHub Copilot, Obsidian, 1Password, Notion, and Dropbox.
+- **26-Country Filter, Family Per-Seat AA & Per-Region History Curves**: Browse all 26 supported countries in one horizontal filter bar, toggle **Individual vs. Family per-seat AA**, switch between **Native vs. Primary Currency** charts, and inspect per-country historical price curves and date lookups.
+- **Sharded Cloudflare Worker + KV Snapshots**: Scrapes official web pages across 3 subrequest-safe batches and archives per-region historical snapshots cleanly.
+- **All 26 Official FX Rates**: Compare `All / Common / Low-Price` regions converted into your primary currency with `% Saved` and cheapest-region badges.
 
 ### 5. 🌍 26 Official Live FX Rates
 - Powered by **European Central Bank (`Frankfurter`)** + **`Open ER-API`** dual authoritative feeds (`Cloudflare Worker` primary + `subly.abits.top` fallback), covering **11 major currencies + 15 low-price currencies** with timestamped sync status, offline defaults, and manual override support.
@@ -102,21 +102,21 @@
 
 ### 8. 💳 Prepaid Wallets, Local Reminders & Trilingual UI
 - **Multi-Prepaid Wallets**: Manage gift cards and virtual cards with custom leather/glass covers and automatic balance deductions.
-- **Local Kotlin Reminders**: Native `AlarmManager` & `NotificationManager` scheduling with configurable lead days—no cloud push required.
-- **Full `简体中文` / `繁體中文` / `English` UI & Auto-Update**: Zero-overflow verified at `390×844`; built-in **in-app auto-updater** (streamed APK download + SHA-256 verification + 1-tap install), **first-run welcome onboarding**, and native `.json` file export/pick & clipboard paste (`v1.2.0` also resolves dark-mode button contrast, privacy masking gaps, calendar battery efficiency, and delete confirmations).
+- **Renewal-Day Android Dynamic Island & Local Alerts**: Native `AlarmManager` + Android 16 Promoted Ongoing (`Live Updates`) renders a **Dynamic Island multi-app capsule showing every due subscription's icon on renewal day**, scaling icon sizes proportionally when multiple renewals land on the same day (with a 1-tap preview in Settings); also removes stray empty `()` from launcher widget labels.
+- **Data-Safe Upgrade Protection & Trilingual UI**: Guards local SQLite user data against accidental overwrite across upgrades and writes automatic safety snapshots prior to in-app APK updates; full `简体中文` / `繁體中文` / `English` UI, streamed in-app updates with SHA-256 verification, and portable JSON backup.
 
 ---
 
-## 📦 Download & Verification (`v1.2.0`)
+## 📦 Download & Verification (`v1.3.0`)
 
-- **Direct CDN Download (`v1.2.0`)**: [`Subly-v1.2.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.2.0.apk)
+- **Direct CDN Download (`v1.3.0`)**: [`Subly-v1.3.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.0.apk)
 - **GitHub Releases**: [`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **Official Website**: [`https://subly.abits.top/`](https://subly.abits.top/)
-- **APK Size**: `59.31 MB` (`62,187,811 bytes`)
+- **APK Size**: `59.53 MB` (`62,417,207 bytes`)
 - **Minimum Android**: Android 7.0+ (`API 24+`)
 - **SHA-256 Checksum**:
   ```text
-  4858c3aafc92576c3b4a3bd5c99266677281f5f50d90336ffc8a3be73fdec278
+  209a075f57c05be9edf9e6f6aa9aeec76baebb0998d7115f9b64c77d09f464e9
   ```
 
 > Note: Signed with the Android Debug key; please verify the SHA-256 digest above prior to installation.

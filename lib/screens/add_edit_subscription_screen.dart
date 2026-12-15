@@ -19,6 +19,8 @@ class AddEditSubscriptionScreen extends StatefulWidget {
   final String? initialPlanName;
   final String? initialCurrency;
   final double? initialAmount;
+  final bool initialIsFamilyShare;
+  final int? initialFamilySeats;
 
   const AddEditSubscriptionScreen({
     super.key,
@@ -28,6 +30,8 @@ class AddEditSubscriptionScreen extends StatefulWidget {
     this.initialPlanName,
     this.initialCurrency,
     this.initialAmount,
+    this.initialIsFamilyShare = false,
+    this.initialFamilySeats,
   });
 
   @override
@@ -143,10 +147,12 @@ class _AddEditSubscriptionScreenState extends State<AddEditSubscriptionScreen> {
     _brandKey = e?.brandKey ?? widget.initialBrandKey ?? '';
     _walletId = e?.walletId;
 
-    _isFamilyShare = e?.isFamilyShare ?? false;
+    _isFamilyShare = e?.isFamilyShare ?? widget.initialIsFamilyShare;
     _familyTotalSeats = (e != null && e.familyTotalSeats >= 2)
         ? e.familyTotalSeats
-        : BrandPresets.defaultFamilySeatsForKey(_brandKey);
+        : (widget.initialFamilySeats != null && widget.initialFamilySeats! >= 2
+            ? widget.initialFamilySeats!
+            : BrandPresets.defaultFamilySeatsForKey(_brandKey));
     _familyMySeats = (e?.familyMySeats ?? 1).clamp(1, _familyTotalSeats);
   }
 

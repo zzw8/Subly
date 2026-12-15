@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -43,6 +45,8 @@ class BrandBadge extends StatelessWidget {
 
   static const Map<String, Color> _brandColors = {
     'chatgpt': Color(0xFF10A37F),
+    'chatgpt_go': Color(0xFF10A37F),
+    'chatgpt_business': Color(0xFF0E8A6D),
     'claude': Color(0xFFD97757),
     'google_ai': Color(0xFF4285F4),
     'google_one': Color(0xFF4285F4),
@@ -110,6 +114,8 @@ class BrandBadge extends StatelessWidget {
   static const Map<String, String> _keyToAsset = {
     'chatgpt': 'chatgpt',
     'chatgpt_plus': 'chatgpt',
+    'chatgpt_go': 'chatgpt',
+    'chatgpt_business': 'chatgpt',
     'openai': 'chatgpt',
     'claude': 'claude',
     'google_ai': 'google_ai',
@@ -251,6 +257,101 @@ class BrandBadge extends StatelessWidget {
     if (n.contains('知乎')) return 'zhihu';
     if (n.contains('小红书')) return 'xiaohongshu';
     return null;
+  }
+
+  static String? resolveAssetKey(String brandKey, String name) =>
+      _resolveAsset(brandKey, name);
+
+  static Color brandColorFor(String brandKey, String name) {
+    final k = brandKey.toLowerCase().trim();
+    if (_brandColors.containsKey(k)) return _brandColors[k]!;
+    final asset = _resolveAsset(brandKey, name);
+    if (asset != null && _brandColors.containsKey(asset)) {
+      return _brandColors[asset]!;
+    }
+    return const Color(0xFF007AFF);
+  }
+
+  /// Renders the brand SVG (or monogram fallback) into a rounded-square PNG for Android native Dynamic Island notifications.
+  static Future<Uint8List?> renderIconPngBytes({
+    required String brandKey,
+    required String name,
+    int sizePx = 96,
+  }) async {
+    try {
+      final s = sizePx.toDouble();
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder, ui.Rect.fromLTWH(0, 0, s, s));
+      final bgColor = brandColorFor(brandKey, name);
+      final rrect = ui.RRect.fromRectAndRadius(
+        ui.Rect.fromLTWH(0, 0, s, s),
+        ui.Radius.circular(s * 0.28),
+      );
+      final bgPaint = ui.Paint()..color = bgColor;
+      canvas.drawRRect(rrect, bgPaint);
+
+      final assetName = _resolveAsset(brandKey, name);
+      var drewSvg = false;
+      if (assetName != null) {
+        try {
+          final loader = SvgAssetLoader(
+            'assets/icons/$assetName.svg',
+            colorMapper: const _SolidColorMapper(Colors.white),
+          );
+          final pictureInfo = await vg.loadPicture(loader, null);
+          try {
+            final srcSize = pictureInfo.size;
+            final targetBox = s * 0.62;
+            final maxSide = srcSize.width > srcSize.height
+                ? srcSize.width
+                : srcSize.height;
+            final scale = maxSide > 0 ? targetBox / maxSide : 1.0;
+            final drawnW = srcSize.width * scale;
+            final drawnH = srcSize.height * scale;
+            canvas.save();
+            canvas.translate((s - drawnW) / 2, (s - drawnH) / 2);
+            canvas.scale(scale);
+            canvas.drawPicture(pictureInfo.picture);
+            canvas.restore();
+            drewSvg = true;
+          } finally {
+            pictureInfo.picture.dispose();
+          }
+        } catch (_) {
+          drewSvg = false;
+        }
+      }
+
+      if (!drewSvg) {
+        final trimmed = name.trim();
+        final initial =
+            trimmed.isNotEmpty ? trimmed.characters.first.toUpperCase() : 'S';
+        final pb = ui.ParagraphBuilder(
+          ui.ParagraphStyle(
+            textAlign: TextAlign.center,
+            fontSize: s * 0.46,
+            fontWeight: FontWeight.w700,
+          ),
+        )
+          ..pushStyle(ui.TextStyle(color: Colors.white))
+          ..addText(initial);
+        final paragraph = pb.build()
+          ..layout(ui.ParagraphConstraints(width: s));
+        canvas.drawParagraph(
+          paragraph,
+          ui.Offset(0, (s - paragraph.height) / 2),
+        );
+      }
+
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(sizePx, sizePx);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      picture.dispose();
+      image.dispose();
+      return byteData?.buffer.asUint8List();
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

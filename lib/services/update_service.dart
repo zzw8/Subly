@@ -73,8 +73,8 @@ class UpdateService extends ChangeNotifier {
 
   static bool autoCheckEnabled = true;
 
-  String currentVersionName = '1.2.0';
-  int currentVersionCode = 5;
+  String currentVersionName = '1.3.0';
+  int currentVersionCode = 6;
   bool _versionLoaded = false;
 
   AppReleaseInfo? availableRelease;

@@ -11,9 +11,28 @@ import android.os.Build
 
 class RenewalAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == LiveIslandNotificationHelper.ACTION_DISMISS_LIVE_ISLAND) {
+            LiveIslandNotificationHelper.cancelLiveIsland(context)
+            return
+        }
         val id = intent.getIntExtra(EXTRA_ID, 1000)
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "订阅续费提醒"
         val body = intent.getStringExtra(EXTRA_BODY) ?: ""
+        val isLiveIsland = intent.getBooleanExtra(EXTRA_IS_LIVE_ISLAND, false)
+        if (isLiveIsland) {
+            val appsJson = intent.getStringExtra(EXTRA_APPS_JSON) ?: "[]"
+            val shortChip = intent.getStringExtra(EXTRA_SHORT_CHIP) ?: "今日续费"
+            val totalText = intent.getStringExtra(EXTRA_TOTAL_TEXT) ?: ""
+            LiveIslandNotificationHelper.showLiveIsland(
+                context = context,
+                appsJson = appsJson,
+                title = title,
+                body = body,
+                shortChipText = shortChip,
+                totalText = totalText
+            )
+            return
+        }
         showNotification(context, id, title, body)
     }
 
@@ -24,6 +43,10 @@ class RenewalAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_ID = "id"
         const val EXTRA_TITLE = "title"
         const val EXTRA_BODY = "body"
+        const val EXTRA_IS_LIVE_ISLAND = "isLiveIsland"
+        const val EXTRA_APPS_JSON = "appsJson"
+        const val EXTRA_SHORT_CHIP = "shortChip"
+        const val EXTRA_TOTAL_TEXT = "totalText"
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

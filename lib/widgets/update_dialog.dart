@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../l10n/app_l10n.dart';
+import '../providers/app_store.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import 'liquid_glass.dart';
@@ -245,7 +247,40 @@ class _UpdateBottomSheetState extends State<_UpdateBottomSheet> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF34C759).withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        CupertinoIcons.shield_lefthalf_fill,
+                        size: 16,
+                        color: Color(0xFF28A745),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.t(
+                            '覆盖安装将保留全部本地订阅与设置，安装前已自动生成安全快照',
+                            '覆蓋安裝將保留全部本地訂閱與設定，安裝前已自動生成安全快照',
+                            'In-place update preserves all local data · Auto-backup saved before install',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF1F7A34),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
@@ -256,6 +291,11 @@ class _UpdateBottomSheetState extends State<_UpdateBottomSheet> {
                             if (pendingPath != null && needsPerm) {
                               await updater.retryPendingInstall();
                             } else {
+                              try {
+                                await context
+                                    .read<AppStore>()
+                                    .saveAutoSafetyBackup(tag: 'pre_update');
+                              } catch (_) {}
                               await updater.downloadAndInstall(r);
                             }
                           },

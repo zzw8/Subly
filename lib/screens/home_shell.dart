@@ -1,7 +1,9 @@
+import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_store.dart';
+import '../services/notification_service.dart';
 import '../services/update_service.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/onboarding_sheet.dart';
@@ -19,9 +21,38 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
   bool _startupRan = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final store = context.read<AppStore>();
+      if (!store.isTestMode) {
+        unawaited(store.processAutoRenewals());
+        unawaited(
+          NotificationService.instance.syncTodayLiveIsland(
+            store.subscriptions,
+            primaryCurrency: store.primaryCurrency,
+            exchangeRates: store.exchangeRates,
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _runStartupFlow(AppStore store) async {
     if (store.isTestMode || !mounted) return;

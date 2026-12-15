@@ -81,6 +81,34 @@ class MainActivity : FlutterActivity() {
                         rescheduleAll(items)
                         result.success(true)
                     }
+                    "cacheBrandIcons" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val icons = call.arguments as? Map<String, ByteArray> ?: emptyMap()
+                        icons.forEach { (key, bytes) ->
+                            LiveIslandNotificationHelper.saveIconPng(this, key, bytes)
+                        }
+                        result.success(true)
+                    }
+                    "showLiveIsland" -> {
+                        val appsJson = call.argument<String>("appsJson") ?: "[]"
+                        val title = call.argument<String>("title") ?: "今日待续费"
+                        val body = call.argument<String>("body") ?: ""
+                        val shortChip = call.argument<String>("shortChip") ?: "今日续费"
+                        val totalText = call.argument<String>("totalText") ?: ""
+                        LiveIslandNotificationHelper.showLiveIsland(
+                            context = this,
+                            appsJson = appsJson,
+                            title = title,
+                            body = body,
+                            shortChipText = shortChip,
+                            totalText = totalText
+                        )
+                        result.success(true)
+                    }
+                    "cancelLiveIsland" -> {
+                        LiveIslandNotificationHelper.cancelLiveIsland(this)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -136,6 +164,14 @@ class MainActivity : FlutterActivity() {
                         @Suppress("DEPRECATION")
                         startActivityForResult(intent, openBackupRequestCode)
                     }
+                    "saveAutoBackup" -> {
+                        val content = call.argument<String>("content") ?: ""
+                        val tag = call.argument<String>("tag") ?: "auto"
+                        result.success(saveAutoSafetyBackupFile(content, tag))
+                    }
+                    "readAutoBackup" -> {
+                        result.success(readAutoSafetyBackupFile())
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -162,12 +198,12 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(
                             mapOf(
-                                "versionName" to (pkgInfo.versionName ?: "1.2.0"),
+                                "versionName" to (pkgInfo.versionName ?: "1.3.0"),
                                 "versionCode" to code
                             )
                         )
                     } catch (e: Exception) {
-                        result.success(mapOf("versionName" to "1.2.0", "versionCode" to 5))
+                        result.success(mapOf("versionName" to "1.3.0", "versionCode" to 6))
                     }
                 }
                 "openUrl" -> {
@@ -347,11 +383,18 @@ class MainActivity : FlutterActivity() {
             val title = item["title"] as? String ?: continue
             val body = item["body"] as? String ?: ""
             val triggerAtMillis = (item["triggerAtMillis"] as? Number)?.toLong() ?: continue
+            val isLiveIsland = item["isLiveIsland"] as? Boolean ?: false
 
             val intent = Intent(this, RenewalAlarmReceiver::class.java).apply {
                 putExtra(RenewalAlarmReceiver.EXTRA_ID, id)
                 putExtra(RenewalAlarmReceiver.EXTRA_TITLE, title)
                 putExtra(RenewalAlarmReceiver.EXTRA_BODY, body)
+                putExtra(RenewalAlarmReceiver.EXTRA_IS_LIVE_ISLAND, isLiveIsland)
+                if (isLiveIsland) {
+                    putExtra(RenewalAlarmReceiver.EXTRA_APPS_JSON, item["appsJson"] as? String ?: "[]")
+                    putExtra(RenewalAlarmReceiver.EXTRA_SHORT_CHIP, item["shortChip"] as? String ?: "今日续费")
+                    putExtra(RenewalAlarmReceiver.EXTRA_TOTAL_TEXT, item["totalText"] as? String ?: "")
+                }
             }
             val pi = PendingIntent.getBroadcast(
                 this,
@@ -364,6 +407,47 @@ class MainActivity : FlutterActivity() {
         }
 
         prefs.edit().putStringSet(prefsKeyIds, newIds).apply()
+    }
+
+    private fun autoBackupDir(): File {
+        val dir = getExternalFilesDir("backups") ?: File(filesDir, "backups")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun saveAutoSafetyBackupFile(content: String, tag: String): Boolean {
+        if (content.isBlank()) return false
+        return try {
+            val dir = autoBackupDir()
+            val latest = File(dir, "subly-auto-backup-latest.json")
+            latest.writeText(content, Charsets.UTF_8)
+            if (tag == "pre_update") {
+                val preUpdate = File(dir, "subly-pre-update-backup.json")
+                preUpdate.writeText(content, Charsets.UTF_8)
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun readAutoSafetyBackupFile(): String? {
+        return try {
+            val dir = autoBackupDir()
+            val preUpdate = File(dir, "subly-pre-update-backup.json")
+            if (preUpdate.exists()) {
+                val txt = preUpdate.readText(Charsets.UTF_8)
+                if (txt.isNotBlank()) return txt
+            }
+            val latest = File(dir, "subly-auto-backup-latest.json")
+            if (latest.exists()) {
+                val txt = latest.readText(Charsets.UTF_8)
+                if (txt.isNotBlank()) return txt
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun openRedirectAwareConnection(rawUrl: String): HttpURLConnection {

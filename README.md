@@ -8,19 +8,19 @@
 
 # 订记 Subly
 
-**原创 Android 液态玻璃订阅管家 · 26 国官方汇率 · 15 大低价区查价 · 家庭组 AA · 原生桌面小组件**
+**原创 Android 液态玻璃订阅管家 · 18 款服务 × 26 国价格监控 2.0 · 续费灵动岛胶囊 · 家庭组 AA · 桌面小组件**
 
 **简体中文** · [繁體中文](./README_ZH_HANT.md) · [English](./README_EN.md)
 
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_原创独立开发-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.2.0-10B981?style=for-the-badge" alt="v1.2.0" />
+  <img src="https://img.shields.io/badge/Release-v1.3.0-10B981?style=for-the-badge" alt="v1.3.0" />
   <img src="https://img.shields.io/badge/Price-¥0_永久免费-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 官方网站 & 在线交互体验](https://subly.abits.top/)　·　[📦 GitHub Releases 下载 (`v1.2.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官网直链下载](https://subly.abits.top/#release)**
+**[🌐 官方网站 & 在线交互体验](https://subly.abits.top/)　·　[📦 GitHub Releases 下载 (`v1.3.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官网直链下载](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,13 +62,13 @@
 
 ---
 
-## ⚙️ 具体功能清单（v1.2.0）
+## ⚙️ 具体功能清单（v1.3.0）
 
-### 1. 🪪 3D 液态玻璃卡包与 58+ 服务模板
+### 1. 🪪 3D 液态玻璃卡包与 60+ 服务模板
 - **三种视图自由切换**：支持 **3D 螺旋卡包**、**完整平铺**、**紧凑列表视图**，伴随跟手触压缩放与细腻震动反馈。
-- **58+ 国内外热门服务预设**：内置 ChatGPT、Claude、Google AI、Spotify、Netflix、YouTube、iCloud+、Apple Music、Cursor、QQ 音乐、网易云音乐、哔哩哔哩、88VIP、京东 PLUS、百度网盘等精细矢量图标与配色皮肤，并支持完全自定义卡片。
-- **6 种计费周期与月末钳位**：支持 **按周 / 按月 / 按季 / 半年 / 按年 / 终身买断**，切换周期或更改首次订阅日自动推算下次扣费日并处理 2 月 28/29 日及大小月扣费日钳位，精准计算月均与日均成本。
-- **一键隐私遮挡与账单卡片分享**：支持全链路隐私遮罩，以及在统计/概览页一键生成 **3× 超清「订阅账单卡片」** PNG（液态浅白/曜石黑金 + 隐私脱敏模式），直存系统相册或分享。
+- **60+ 国内外热门服务预设**：内置 ChatGPT Plus / **ChatGPT Go ($8)** / **ChatGPT Business ($25/席·2人起)**、Claude、Google AI、Spotify、Netflix、YouTube、iCloud+、Apple Music、Cursor、QQ 音乐、网易云音乐、哔哩哔哩、88VIP、京东 PLUS、百度网盘等精细矢量图标与配色皮肤，并支持完全自定义卡片。
+- **6 种计费周期与到期自动滚动续费**：支持 **按周 / 按月 / 按季 / 半年 / 按年 / 终身买断**；到期自动续费时自动推进至下个计费周期并完成入账扣款（同时修复月末日期钳位）。
+- **一键隐私遮挡与账单卡片分享**：支持全链路隐私遮罩，以及一键生成 **3× 超清「订阅账单卡片」** PNG（液态浅白/曜石黑金 + 隐私脱敏模式）。
 
 ### 2. 📊 支出概览、多维统计与预算看板
 - **本月 / 本年预算与进度条**：实时区分 **已记账**、**待记账** 与 **预计总支出**，超支自动变色预警。
@@ -80,11 +80,11 @@
 - **实时倒计时卡片**：下一笔扣费倒计时精确到秒（`天 时:分:秒`），配合周期进度条直观掌握距下次扣款的时间比例。
 - **月历 / 年历双视图**：年历热力图一览全年 12 个月账单分布；点选具体某天可查看当期金额、今年累计实付及首次订阅至今的连续时长。
 
-### 4. 📉 官网网页价监控、历史日期查价与 15 大低价区
-- **9 大高频海外订阅监控（6 项官网实时抓取）**：覆盖 ChatGPT Plus、Claude Pro（官网 3 档实抓）、Google AI Pro、Spotify（18 区实抓）、YouTube Premium、Netflix 4K（16 区帮助中心实抓）、iCloud+ 200GB（17 区 Apple 官方页实抓）、Cursor（Plus/Premium/Super 实抓）、Obsidian Sync（年付/月付实抓）。
-- **搜索筛选、省钱比例与一键记账**：支持按服务/地区/币种即时搜索、「已订阅」筛选、相比标准区的省 xx% 徽章、`实抓 / 参考` 来源标识、快捷历史日期芯片（7天前/30天前/90天前/史低日），点击任意地区报价即可一键带入记账页面。
-- **Cloudflare Worker + KV 每日快照**：自动抓取官网网页版公开定价并每日定时存档；支持在走势图拖动光标或打开 **「历史查价」** 日期选择器，追溯**任意历史日期**的价格。
-- **15 大低价区同屏比价**：按实时汇率全部折算为主币种，支持切换 `全部 / 常用区 / 低价区`，覆盖 **菲律宾 (PHP)、土耳其 (TRY)、尼日利亚 (NGN)、印度 (INR)、阿根廷 (ARS)、乌克兰 (UAH)、巴西 (BRL)、巴基斯坦 (PKR)、埃及 (EGP)、印尼 (IDR)、马来西亚 (MYR)、泰国 (THB)、越南 (VND)、南非 (ZAR)、哥伦比亚 (COP)**，自动高亮实时抓取标识与「最低区」。
+### 4. 📉 价格监控 2.0：18 款服务 × 全量 26 国同屏比价
+- **18 款全球热门服务监控**：涵盖 ChatGPT（Plus / Go / Business）、Claude Pro/Max、Spotify（24 国实抓）、Apple Music（21 国实抓）、Netflix 4K（25 国实抓）、iCloud+ 200GB（24 国实抓）、YouTube Premium、Disney+、Google AI Pro、Microsoft 365、Cursor、GitHub Copilot、Obsidian、1Password、Notion、Dropbox。
+- **全量 26 国筛选、家庭人均与分地区走势**：支持 26 国快捷筛选条、**个人版 / 家庭组人均 AA** 一键切换、**原币 / 折合主币双视角**图表，以及按国家独立切换历史曲线并追溯任意历史日期价格。
+- **Cloudflare Worker 分片抓取 + KV 每日快照**：通过分片定时采集与 KV 分地区历史归档，拖动折线图或打开 **「历史查价」** 日期选择器即可回溯任意日期报价。
+- **全量 26 国官方汇率联动比价**：支持切换 `全部 / 常用区 / 低价区`，自动折算为主币种并高亮「最低价」与相比标准区省钱比例。
 
 ### 5. 🌍 26 国官方实时汇率引擎
 - 接入 **欧洲央行 ECB (Frankfurter)** 与 **Open ER-API** 双重权威接口（经 `Cloudflare Worker` 主源 + `subly.abits.top` 备源），支持 **11 个常用货币 + 15 个低价区货币**共 **26 种货币**自动联网校准，并提供离线兜底汇率与自定义微调弹窗。
@@ -102,21 +102,21 @@
 
 ### 8. 💳 多预存钱包、本地闹钟提醒与全量三语
 - **多预存钱包**：管理礼品卡、外币虚拟卡及各类储值账户，支持多套精选钱包封面皮肤，关联订阅扣款时自动更新可用余额。
-- **原生本地精准提醒**：通过 Kotlin 调用系统 `AlarmManager` 与 `NotificationManager`，支持多提前天数本地推送提醒，不依赖后台常驻与云端消息通道。
-- **简 / 繁 / En 全面适配与省心体验**：支持应用内无缝切换 **简体中文 / 繁體中文 / English**；支持 **应用内自动更新推送**（后台检测 + 带进度条流式下载 + SHA-256 校验安装）、**首次打开欢迎引导**、以及 **`.json` 文件导入导出与一键剪贴板恢复**（`v1.2.0` 已完善深色模式、隐私全链路、日历省电与误触确认等 7 项细节）。
+- **原生续费灵动岛胶囊 & 本地精准提醒**：通过 Kotlin `AlarmManager` 与 Android 16 Promoted Ongoing (`Live Updates`) 在 **续费当天将同一天全部待续费应用图标同屏渲染到灵动岛/实时胶囊中**（多款应用自动等比缩小排布，设置页可一键预览）；同时彻底修复部分启动器桌面小组件名称末尾出现空括号 `()` 的问题。
+- **防覆盖数据安全保护 + 简/繁/En 三语**：每次更新覆盖安装与初始化都会自动保护并校验现有 SQLite 数据不被示例覆盖，同时自动保存本地安全快照；内置应用内自动更新推送（进度条 + SHA-256 校验安装）与 `.json` 备份导入导出。
 
 ---
 
-## 📦 下载与校验（v1.2.0）
+## 📦 下载与校验（v1.3.0）
 
-- **CDN 直链极速下载（v1.2.0）**：[`Subly-v1.2.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.2.0.apk)
+- **CDN 直链极速下载（v1.3.0）**：[`Subly-v1.3.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.0.apk)
 - **GitHub Releases**：[`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **官方网站直下**：[`https://subly.abits.top/`](https://subly.abits.top/)
-- **安装包大小**：`59.31 MB`（`62,187,811` 字节）
+- **安装包大小**：`59.53 MB`（`62,417,207` 字节）
 - **适用系统**：Android 7.0+（API 24+）
 - **SHA-256 校验码**：
   ```text
-  4858c3aafc92576c3b4a3bd5c99266677281f5f50d90336ffc8a3be73fdec278
+  209a075f57c05be9edf9e6f6aa9aeec76baebb0998d7115f9b64c77d09f464e9
   ```
 
 > 提示：当前 APK 使用 Android Debug 证书签名，安装前请核对上方 SHA-256 校验码。

@@ -27,14 +27,15 @@ class PriceMonitorScreen extends StatefulWidget {
 }
 
 class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
-  static const _prefsKeyWatch = 'cardnest_price_watch_v2';
-  static const _prefsKeyWatchSync = 'cardnest_price_watch_sync_v2';
-  static const _prefsKeyWatchSource = 'cardnest_price_watch_source_v2';
+  static const _prefsKeyWatch = 'cardnest_price_watch_v3';
+  static const _prefsKeyWatchSync = 'cardnest_price_watch_sync_v3';
+  static const _prefsKeyWatchSource = 'cardnest_price_watch_source_v3';
 
   late List<PriceWatchItem> _items;
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
   int _filterIndex = 0; // 0: 全部, 1: 已订阅, 2: 已降价, 3: 低价区
+  String? _selectedCountry;
   bool _isSyncing = false;
   DateTime? _lastSyncedAt;
   String _syncSource = '';
@@ -308,6 +309,9 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
       if (_filterIndex == 3) {
         return item.regionalQuotes.any((q) => q.isLowPriceRegion);
       }
+      if (_selectedCountry != null && !item.hasCountry(_selectedCountry!)) {
+        return false;
+      }
       return true;
     }).toList();
 
@@ -534,7 +538,67 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
             },
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+
+          // 26-country horizontal quick filter bar
+          SizedBox(
+            height: 32,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: PriceMonitorService.allCountries.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (context, idx) {
+                final isAll = idx == 0;
+                final country =
+                    isAll ? null : PriceMonitorService.allCountries[idx - 1];
+                final active =
+                    isAll ? _selectedCountry == null : _selectedCountry == country;
+                final label = isAll
+                    ? l10n.t(
+                        '全部国家 (${PriceMonitorService.allCountries.length})',
+                        '全部國家 (${PriceMonitorService.allCountries.length})',
+                        'All (${PriceMonitorService.allCountries.length})',
+                      )
+                    : l10n.regionName(country!);
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      if (isAll || _selectedCountry == country) {
+                        _selectedCountry = null;
+                      } else {
+                        _selectedCountry = country;
+                      }
+                    });
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AppTheme.iosBlue
+                          : (isDark
+                              ? const Color(0xFF1C1C1E)
+                              : const Color(0xFFE9E9EE)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active
+                            ? Colors.white
+                            : (isDark ? Colors.white70 : Colors.black87),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 14),
 
           if (displayed.isEmpty)
             Container(
@@ -567,6 +631,7 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
                       setState(() {
                         _searchQuery = '';
                         _filterIndex = 0;
+                        _selectedCountry = null;
                       });
                     },
                     child: Text(l10n.t('显示全部监控', '顯示全部監控', 'Show All')),
@@ -585,6 +650,7 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
                 privacyMode: store.privacyMode,
                 isDark: isDark,
                 defaultLowPriceOnly: _filterIndex == 3,
+                selectedCountry: _selectedCountry,
                 onRecordPrice: () => _recordNewPrice(realIndex),
               );
             }),
@@ -601,6 +667,7 @@ class _PriceWatchCard extends StatefulWidget {
   final bool privacyMode;
   final bool isDark;
   final bool defaultLowPriceOnly;
+  final String? selectedCountry;
   final VoidCallback onRecordPrice;
 
   const _PriceWatchCard({
@@ -611,6 +678,7 @@ class _PriceWatchCard extends StatefulWidget {
     required this.privacyMode,
     required this.isDark,
     required this.defaultLowPriceOnly,
+    this.selectedCountry,
     required this.onRecordPrice,
   });
 
@@ -623,6 +691,21 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
   int _regionTier = 0; // 0: All, 1: Common, 2: Low-Price
   int? _scrubIndex;
   bool _showAllRegions = false;
+  bool _showFamilyPerSeat = false;
+  bool _convertChartCurrency = false;
+  String? _selectedHistoryRegion;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selectedCountry != null &&
+        widget.item.quoteForCountry(widget.selectedCountry!) != null) {
+      _selectedHistoryRegion = widget.selectedCountry;
+    }
+    if (widget.defaultLowPriceOnly) {
+      _regionTier = 2;
+    }
+  }
 
   @override
   void didUpdateWidget(covariant _PriceWatchCard oldWidget) {
@@ -632,23 +715,52 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
     } else if (!widget.defaultLowPriceOnly && oldWidget.defaultLowPriceOnly) {
       _regionTier = 0;
     }
+    if (widget.selectedCountry != oldWidget.selectedCountry) {
+      _scrubIndex = null;
+      if (widget.selectedCountry != null &&
+          widget.item.quoteForCountry(widget.selectedCountry!) != null) {
+        _selectedHistoryRegion = widget.selectedCountry;
+      } else if (widget.selectedCountry == null) {
+        _selectedHistoryRegion = null;
+      }
+    }
   }
 
-  Future<void> _openHistorySheet(BuildContext context, AppL10n l10n) async {
+  Future<void> _openHistorySheet(
+    BuildContext context,
+    AppL10n l10n, {
+    String? region,
+  }) async {
     final item = widget.item;
-    final firstDate = item.history.isNotEmpty
-        ? item.history.first.date
+    final activeRegion = region ?? _selectedHistoryRegion;
+    final activeQuote =
+        activeRegion != null ? item.quoteForCountry(activeRegion) : null;
+    final activeCurrency = activeQuote?.currency ?? item.currency;
+    final localHistory = activeRegion != null
+        ? item.historyForRegion(activeRegion)
+        : item.history;
+    final firstDate = localHistory.isNotEmpty
+        ? localHistory.first.date
         : DateTime.now().subtract(const Duration(days: 365));
-    var selectedDate = item.history.length >= 2
-        ? item.history[item.history.length ~/ 2].date
+    var selectedDate = localHistory.length >= 2
+        ? localHistory[localHistory.length ~/ 2].date
         : DateTime.now().subtract(const Duration(days: 90));
+    final latestLocalPrice =
+        localHistory.isNotEmpty ? localHistory.last.price : item.currentPrice;
+    final lowestLocalPoint = localHistory.isNotEmpty
+        ? localHistory.reduce((a, b) => a.price <= b.price ? a : b)
+        : item.lowestPoint;
     HistoricalPriceLookupResult? serverResult;
     bool queryingServer = false;
 
     Future<void> runServerLookup(
         DateTime d, void Function(void Function()) setModalState) async {
       setModalState(() => queryingServer = true);
-      final res = await PriceMonitorService.fetchHistoryForDate(item.id, d);
+      final res = await PriceMonitorService.fetchHistoryForDate(
+        item.id,
+        d,
+        region: activeRegion,
+      );
       if (context.mounted) {
         setModalState(() {
           serverResult = res;
@@ -665,19 +777,22 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             final isDark = Theme.of(ctx).brightness == Brightness.dark;
-            final localPoint = item.pricePointOnDate(selectedDate);
+            final localPoint = item.pricePointOnDate(
+              selectedDate,
+              pointsOverride: localHistory,
+            );
             final displayPoint = serverResult?.point ?? localPoint;
-            final latestPrice = serverResult?.latestPoint.price ?? item.currentPrice;
+            final latestPrice = serverResult?.latestPoint.price ?? latestLocalPrice;
             final diffPct = latestPrice > 0
                 ? ((displayPoint.price - latestPrice) / latestPrice) * 100
                 : 0.0;
             final convertedHist = CurrencyService.convert(
               displayPoint.price,
-              item.currency,
+              activeCurrency,
               widget.primaryCurrency,
               widget.exchangeRates,
             );
-            final sortedDesc = List<PricePoint>.from(item.history)
+            final sortedDesc = List<PricePoint>.from(localHistory)
               ..sort((a, b) => b.date.compareTo(a.date));
 
             return Container(
@@ -714,7 +829,9 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '${item.name} · ${l10n.t('历史查价', '歷史查價', 'Price History')}',
+                            activeRegion != null
+                                ? '${item.name} (${l10n.regionName(activeRegion)}) · ${l10n.t('历史查价', '歷史查價', 'History')}'
+                                : '${item.name} · ${l10n.t('历史查价', '歷史查價', 'Price History')}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -817,7 +934,7 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                                 ),
                                 (
                                   label: l10n.t('史低日', '史低日', 'All-time low'),
-                                  date: item.lowestPoint.date,
+                                  date: lowestLocalPoint.date,
                                 ),
                               ])
                                 GestureDetector(
@@ -857,7 +974,7 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                               Text(
                                 CurrencyService.format(
                                   displayPoint.price,
-                                  item.currency,
+                                  activeCurrency,
                                   masked: widget.privacyMode,
                                 ),
                                 style: const TextStyle(
@@ -866,7 +983,7 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
-                              if (item.currency != widget.primaryCurrency &&
+                              if (activeCurrency != widget.primaryCurrency &&
                                   !widget.privacyMode) ...[
                                 const SizedBox(width: 8),
                                 Padding(
@@ -1107,18 +1224,65 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
             : l10n.t('价格平稳', '價格平穩', 'Stable');
 
     final daysFilter = _rangeIndex == 0 ? 90 : (_rangeIndex == 1 ? 180 : null);
-    final points = item.historyInDays(daysFilter);
+    final activeRegionQuote = _selectedHistoryRegion != null
+        ? item.quoteForCountry(_selectedHistoryRegion!)
+        : null;
+    final chartCurrency = activeRegionQuote?.currency ?? item.currency;
+    final rawAllPoints = _selectedHistoryRegion != null
+        ? item.historyForRegion(_selectedHistoryRegion!)
+        : item.history;
+    final rawPoints = _selectedHistoryRegion != null
+        ? item.historyForRegion(_selectedHistoryRegion!, days: daysFilter)
+        : item.historyInDays(daysFilter);
+
+    double convertForChart(double price) {
+      if (!_convertChartCurrency || chartCurrency == widget.primaryCurrency) {
+        return price;
+      }
+      return CurrencyService.convert(
+        price,
+        chartCurrency,
+        widget.primaryCurrency,
+        widget.exchangeRates,
+      );
+    }
+
+    final displayChartCurrency =
+        _convertChartCurrency ? widget.primaryCurrency : chartCurrency;
+    final points = [
+      for (final p in rawPoints)
+        PricePoint(
+          date: p.date,
+          price: convertForChart(p.price),
+          note: p.note,
+          isLive: p.isLive,
+        ),
+    ];
     final activeIdx = (_scrubIndex != null && _scrubIndex! < points.length)
         ? _scrubIndex!
         : null;
     final activePoint = activeIdx != null ? points[activeIdx] : null;
-    final headlinePrice = activePoint?.price ?? item.currentPrice;
+    final latestRawPrice = rawPoints.isNotEmpty
+        ? rawPoints.last.price
+        : (activeRegionQuote?.amount ?? item.currentPrice);
+    final headlineRaw =
+        activeIdx != null ? rawPoints[activeIdx].price : latestRawPrice;
+    final headlinePrice = convertForChart(headlineRaw);
     final headlineConverted = CurrencyService.convert(
-      headlinePrice,
-      item.currency,
+      headlineRaw,
+      chartCurrency,
       widget.primaryCurrency,
       widget.exchangeRates,
     );
+    final chartLowRaw = rawAllPoints.isNotEmpty
+        ? rawAllPoints.reduce((a, b) => a.price <= b.price ? a : b).price
+        : item.lowestPoint.price;
+    final chartHighRaw = rawAllPoints.isNotEmpty
+        ? rawAllPoints.reduce((a, b) => a.price >= b.price ? a : b).price
+        : item.highestPoint.price;
+    final prevRawPrice = rawAllPoints.length >= 2
+        ? rawAllPoints[rawAllPoints.length - 2].price
+        : item.previousPrice;
 
     final spots = List.generate(
       points.length,
@@ -1129,16 +1293,38 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
     final maxP = prices.reduce((a, b) => a > b ? a : b);
     final pad = ((maxP - minP).abs() < 0.8) ? 3.5 : (maxP - minP) * 0.35;
 
+    double effectiveRegionalConverted(RegionalQuote q) {
+      if (_showFamilyPerSeat && q.supportsFamily) {
+        return q.perSeatFamilyConvertedTo(
+                widget.primaryCurrency, widget.exchangeRates) ??
+            q.convertedTo(widget.primaryCurrency, widget.exchangeRates);
+      }
+      return q.convertedTo(widget.primaryCurrency, widget.exchangeRates);
+    }
+
+    double effectiveRegionalOrig(RegionalQuote q) {
+      if (_showFamilyPerSeat && q.supportsFamily) {
+        return q.perSeatFamilyAmount ?? q.amount;
+      }
+      return q.amount;
+    }
+
     // Filter quotes by region tier & sort by converted cost ascending
     final allQuotes = List<RegionalQuote>.from(item.regionalQuotes);
     double? lowestConverted;
     String? lowestRegion;
     for (final q in allQuotes) {
-      final val = q.convertedTo(widget.primaryCurrency, widget.exchangeRates);
+      final val = effectiveRegionalConverted(q);
       if (lowestConverted == null || val < lowestConverted) {
         lowestConverted = val;
         lowestRegion = q.region;
       }
+    }
+
+    bool matchesSelectedCountry(RegionalQuote q) {
+      final c = widget.selectedCountry;
+      if (c == null) return false;
+      return q.region == c || q.region.startsWith('$c ');
     }
 
     final visibleQuotes = allQuotes.where((q) {
@@ -1146,10 +1332,13 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
       if (_regionTier == 2) return q.isLowPriceRegion;
       return true;
     }).toList()
-      ..sort((a, b) => a
-          .convertedTo(widget.primaryCurrency, widget.exchangeRates)
-          .compareTo(
-              b.convertedTo(widget.primaryCurrency, widget.exchangeRates)));
+      ..sort((a, b) {
+        final aPin = matchesSelectedCountry(a) ? 0 : 1;
+        final bPin = matchesSelectedCountry(b) ? 0 : 1;
+        if (aPin != bPin) return aPin.compareTo(bPin);
+        return effectiveRegionalConverted(a)
+            .compareTo(effectiveRegionalConverted(b));
+      });
 
     const zeroDecimalCurrencies = {
       'JPY', 'KRW', 'IDR', 'VND', 'COP', 'NGN', 'PKR', 'PHP', 'INR', 'THB', 'TWD'
@@ -1164,13 +1353,26 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
       }
     }
     final benchmarkConverted = benchQuote != null
-        ? benchQuote.convertedTo(widget.primaryCurrency, widget.exchangeRates)
+        ? effectiveRegionalConverted(benchQuote)
         : CurrencyService.convert(item.currentPrice, item.currency,
             widget.primaryCurrency, widget.exchangeRates);
 
     final displayedQuotes = (!_showAllRegions && visibleQuotes.length > 4)
         ? visibleQuotes.take(4).toList()
         : visibleQuotes;
+
+    final regionCurveChoices = <String>[];
+    if (widget.selectedCountry != null &&
+        item.quoteForCountry(widget.selectedCountry!) != null) {
+      final matchedQ = item.quoteForCountry(widget.selectedCountry!)!;
+      regionCurveChoices.add(matchedQ.region);
+    }
+    for (final q in allQuotes) {
+      if (!regionCurveChoices.contains(q.region) &&
+          regionCurveChoices.length < 5) {
+        regionCurveChoices.add(q.region);
+      }
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -1279,8 +1481,12 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                             child: Text(
                               CurrencyService.format(
                                 headlinePrice,
-                                item.currency,
+                                displayChartCurrency,
                                 masked: widget.privacyMode,
+                                decimals: zeroDecimalCurrencies
+                                        .contains(displayChartCurrency)
+                                    ? 0
+                                    : 2,
                               ),
                               style: TextStyle(
                                 fontSize: 28,
@@ -1296,12 +1502,14 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                             ),
                           ),
                         ),
-                        if (activePoint == null && (dropped || increased)) ...[
+                        if (activePoint == null &&
+                            _selectedHistoryRegion == null &&
+                            (dropped || increased)) ...[
                           const SizedBox(width: 8),
                           Text(
                             CurrencyService.format(
-                              item.previousPrice,
-                              item.currency,
+                              convertForChart(prevRawPrice),
+                              displayChartCurrency,
                               masked: widget.privacyMode,
                             ),
                             style: TextStyle(
@@ -1320,7 +1528,7 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                     Text(
                       activePoint != null
                           ? '${l10n.formatFullDate(activePoint.date)} · ≈ ${CurrencyService.format(headlineConverted, widget.primaryCurrency, masked: widget.privacyMode)} · ${activePoint.note}'
-                          : '${l10n.t('最低', '最低', 'Min')} ${CurrencyService.format(item.lowestPoint.price, item.currency, masked: widget.privacyMode)} · ${l10n.t('最高', '最高', 'Max')} ${CurrencyService.format(item.highestPoint.price, item.currency, masked: widget.privacyMode)}',
+                          : '${_selectedHistoryRegion != null ? '${l10n.regionName(_selectedHistoryRegion!)} · ' : ''}${l10n.t('最低', '最低', 'Min')} ${CurrencyService.format(convertForChart(chartLowRaw), displayChartCurrency, masked: widget.privacyMode, decimals: zeroDecimalCurrencies.contains(displayChartCurrency) ? 0 : 2)} · ${l10n.t('最高', '最高', 'Max')} ${CurrencyService.format(convertForChart(chartHighRaw), displayChartCurrency, masked: widget.privacyMode, decimals: zeroDecimalCurrencies.contains(displayChartCurrency) ? 0 : 2)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1439,6 +1647,161 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                 ),
               ),
             ],
+          ),
+
+          const SizedBox(height: 8),
+
+          // Dual currency + Family AA + Per-region curve pills
+          SizedBox(
+            height: 28,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                if (chartCurrency != widget.primaryCurrency)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _convertChartCurrency = !_convertChartCurrency;
+                        _scrubIndex = null;
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _convertChartCurrency
+                              ? AppTheme.iosBlue.withValues(alpha: 0.14)
+                              : (widget.isDark
+                                  ? const Color(0xFF2C2C2E)
+                                  : const Color(0xFFF2F2F7)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _convertChartCurrency
+                              ? l10n.t('折合 ${widget.primaryCurrency}',
+                                  '折合 ${widget.primaryCurrency}',
+                                  widget.primaryCurrency)
+                              : l10n.t('原币 $chartCurrency',
+                                  '原幣 $chartCurrency', chartCurrency),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: _convertChartCurrency
+                                ? AppTheme.iosBlue
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (item.supportsFamilyPricing)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: GestureDetector(
+                      onTap: () => setState(
+                          () => _showFamilyPerSeat = !_showFamilyPerSeat),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _showFamilyPerSeat
+                              ? const Color(0xFFE6F4EA)
+                              : (widget.isDark
+                                  ? const Color(0xFF2C2C2E)
+                                  : const Color(0xFFF2F2F7)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _showFamilyPerSeat
+                              ? l10n.t(
+                                  '家庭人均 (${item.familySeats}人)',
+                                  '家庭人均 (${item.familySeats}人)',
+                                  'Per-seat (${item.familySeats})',
+                                )
+                              : l10n.t('个人版', '個人版', 'Individual'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: _showFamilyPerSeat
+                                ? const Color(0xFF137333)
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: GestureDetector(
+                    onTap: () => setState(() {
+                      _selectedHistoryRegion = null;
+                      _scrubIndex = null;
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _selectedHistoryRegion == null
+                            ? (widget.isDark
+                                ? Colors.white
+                                : const Color(0xFF111315))
+                            : (widget.isDark
+                                ? const Color(0xFF2C2C2E)
+                                : const Color(0xFFF2F2F7)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        l10n.t('主区曲线', '主區曲線', 'Primary'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: _selectedHistoryRegion == null
+                              ? (widget.isDark ? Colors.black : Colors.white)
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                for (final reg in regionCurveChoices)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _selectedHistoryRegion =
+                            _selectedHistoryRegion == reg ? null : reg;
+                        _scrubIndex = null;
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _selectedHistoryRegion == reg
+                              ? AppTheme.iosBlue
+                              : (widget.isDark
+                                  ? const Color(0xFF2C2C2E)
+                                  : const Color(0xFFF2F2F7)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          l10n.regionName(reg),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: _selectedHistoryRegion == reg
+                                ? Colors.white
+                                : Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
 
           const SizedBox(height: 8),
@@ -1611,8 +1974,9 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
 
           // Multi-region comparison list
           ...displayedQuotes.map((q) {
-            final converted =
-                q.convertedTo(widget.primaryCurrency, widget.exchangeRates);
+            final converted = effectiveRegionalConverted(q);
+            final displayAmt = effectiveRegionalOrig(q);
+            final isFamilyMode = _showFamilyPerSeat && q.supportsFamily;
             final isLowest = q.region == lowestRegion;
             final diffCurrency = q.currency != widget.primaryCurrency;
             final savePct = benchmarkConverted > 0
@@ -1620,7 +1984,7 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                     .round()
                 : 0;
             final origText = CurrencyService.format(
-              q.amount,
+              displayAmt,
               q.currency,
               masked: widget.privacyMode,
               decimals: zeroDecimalCurrencies.contains(q.currency) ? 0 : 2,
@@ -1634,14 +1998,23 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
             return TactilePress(
               pressedScale: 0.985,
               onTap: () {
+                final subAmount =
+                    (isFamilyMode && q.familyAmount != null)
+                        ? q.familyAmount!
+                        : q.amount;
+                final subPlan = isFamilyMode
+                    ? '${l10n.regionName(q.region)} · ${l10n.t('家庭组', '家庭組', 'Family')}'
+                    : l10n.regionName(q.region);
                 Navigator.of(context).push(
                   CupertinoPageRoute<void>(
                     builder: (_) => AddEditSubscriptionScreen(
                       initialName: item.name,
                       initialBrandKey: item.brandKey,
-                      initialPlanName: l10n.regionName(q.region),
+                      initialPlanName: subPlan,
                       initialCurrency: q.currency,
-                      initialAmount: q.amount,
+                      initialAmount: subAmount,
+                      initialIsFamilyShare: isFamilyMode,
+                      initialFamilySeats: isFamilyMode ? q.familySeats : null,
                     ),
                   ),
                 );
@@ -1765,7 +2138,9 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          origText,
+                          isFamilyMode
+                              ? '$origText${l10n.t('/人', '/人', '/seat')}'
+                              : origText,
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
@@ -1775,7 +2150,9 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                         ),
                         if (diffCurrency && !widget.privacyMode)
                           Text(
-                            '≈ $convText',
+                            isFamilyMode
+                                ? '≈ $convText${l10n.t('/人', '/人', '/seat')}'
+                                : '≈ $convText',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: Colors.grey.shade500,
@@ -1784,7 +2161,27 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                           ),
                       ],
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 4),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedHistoryRegion = q.region;
+                          _scrubIndex = null;
+                        });
+                        _openHistorySheet(context, l10n, region: q.region);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(
+                          CupertinoIcons.chart_bar_alt_fill,
+                          size: 15,
+                          color: _selectedHistoryRegion == q.region
+                              ? AppTheme.iosBlue
+                              : Colors.grey.shade400,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
                     Icon(
                       CupertinoIcons.plus_circle,
                       size: 16,

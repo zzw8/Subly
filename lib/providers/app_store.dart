@@ -1,6 +1,8 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -132,6 +134,8 @@ class AppStore extends ChangeNotifier {
   static const _prefsKeyRemMin = 'cardnest_rem_min';
   static const _prefsKeyRemDays = 'cardnest_rem_days';
   static const _prefsKeyViewMode = 'cardnest_wallet_view_mode';
+  static const MethodChannel _backupChannel =
+      MethodChannel('com.cardnest.cardnest/backup');
 
   List<Subscription> get subscriptions => List.unmodifiable(_subscriptions);
   List<PaymentRecord> get payments => List.unmodifiable(_payments);
@@ -183,28 +187,50 @@ class AppStore extends ChangeNotifier {
   }
 
   Future<void> load() async {
+    _subscriptions = await _db.getSubscriptions();
+    _payments = await _db.getPaymentRecords();
+    _wallets = await _db.getWallets();
+    final hasExistingUserData = _subscriptions.isNotEmpty ||
+        _payments.isNotEmpty ||
+        _wallets.isNotEmpty;
+
     if (!_skipPrefs) {
       await preloadPreferences();
       final prefs = await SharedPreferences.getInstance();
       final initialized = prefs.getBool(_prefsKeyInitialized) ?? false;
       final donePref = prefs.getBool(_prefsKeyOnboardingDone);
-      if (donePref != null) {
-        onboardingCompleted = donePref;
-      } else if (initialized) {
-        onboardingCompleted = true;
-        await prefs.setBool(_prefsKeyOnboardingDone, true);
-      } else {
-        onboardingCompleted = false;
-      }
-      if (!initialized) {
+      if (hasExistingUserData) {
+        // Never overwrite existing local SQLite data even if prefs reset during an upgrade.
+        onboardingCompleted = donePref ?? true;
+        if (!initialized) {
+          await prefs.setBool(_prefsKeyInitialized, true);
+        }
+        if (donePref == null) {
+          await prefs.setBool(_prefsKeyOnboardingDone, true);
+        }
+      } else if (!initialized) {
+        onboardingCompleted = donePref ?? false;
         await _seedSampleDataInternal();
         await prefs.setBool(_prefsKeyInitialized, true);
+        _subscriptions = await _db.getSubscriptions();
+        _payments = await _db.getPaymentRecords();
+        _wallets = await _db.getWallets();
+      } else {
+        onboardingCompleted = donePref ?? true;
+        if (donePref == null) {
+          await prefs.setBool(_prefsKeyOnboardingDone, true);
+        }
+        // Unexpected empty DB after prior init: try restoring native auto-backup snapshot.
+        final restored = await _tryRestoreAutoSafetyBackup();
+        if (restored) {
+          _subscriptions = await _db.getSubscriptions();
+          _payments = await _db.getPaymentRecords();
+          _wallets = await _db.getWallets();
+        }
       }
+      await processAutoRenewals();
     }
 
-    _subscriptions = await _db.getSubscriptions();
-    _payments = await _db.getPaymentRecords();
-    _wallets = await _db.getWallets();
     isLoaded = true;
     notifyListeners();
     await _rescheduleNotifications();
@@ -214,6 +240,45 @@ class AppStore extends ChangeNotifier {
           DateTime.now().difference(ratesUpdatedAt!).inHours >= 6) {
         unawaited(syncLiveExchangeRates(silent: true));
       }
+      unawaited(saveAutoSafetyBackup());
+    }
+  }
+
+  Future<bool> saveAutoSafetyBackup({String tag = 'auto'}) async {
+    if (_skipPrefs || kIsWeb) return false;
+    if (_subscriptions.isEmpty && _payments.isEmpty && _wallets.isEmpty) {
+      return false;
+    }
+    try {
+      final ok = await _backupChannel.invokeMethod<bool>('saveAutoBackup', {
+        'content': exportBackupJson(),
+        'tag': tag,
+      });
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _tryRestoreAutoSafetyBackup() async {
+    if (_skipPrefs || kIsWeb) return false;
+    try {
+      final raw = await _backupChannel.invokeMethod<String>('readAutoBackup');
+      if (raw == null || raw.trim().isEmpty) return false;
+      final parsed = parseBackupJson(raw);
+      if (parsed.subscriptions.isEmpty &&
+          parsed.payments.isEmpty &&
+          parsed.wallets.isEmpty) {
+        return false;
+      }
+      await _db.replaceAll(
+        subscriptions: parsed.subscriptions,
+        payments: parsed.payments,
+        wallets: parsed.wallets,
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -284,7 +349,11 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _rescheduleNotifications() async {
     if (_notifications == null) return;
-    await _notifications.rescheduleAll(_subscriptions);
+    await _notifications.rescheduleAll(
+      _subscriptions,
+      primaryCurrency: primaryCurrency,
+      exchangeRates: exchangeRates,
+    );
   }
 
   void _syncHomeWidgets() {
@@ -483,6 +552,7 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     await _rescheduleNotifications();
     _syncHomeWidgets();
+    unawaited(saveAutoSafetyBackup());
   }
 
   Future<void> deleteSubscription(String id) async {
@@ -491,6 +561,7 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     await _rescheduleNotifications();
     _syncHomeWidgets();
+    unawaited(saveAutoSafetyBackup());
   }
 
   Future<void> setSubscriptionStatus(String id, SubscriptionStatus status) async {
@@ -502,6 +573,109 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     await _rescheduleNotifications();
     _syncHomeWidgets();
+    unawaited(saveAutoSafetyBackup());
+  }
+
+  /// Advances active auto-renewing subscriptions whose billing date has already passed
+  /// (before [referenceNow]'s calendar date), recording automatic payments and deducting wallets once per cycle.
+  Future<int> processAutoRenewals([DateTime? referenceNow]) async {
+    final now = referenceNow ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final workingPayments = List<PaymentRecord>.from(_payments);
+    final workingWallets = List<PrepaidWallet>.from(_wallets);
+    int rolledCount = 0;
+
+    for (final sub in _subscriptions) {
+      if (sub.status != SubscriptionStatus.active ||
+          !sub.autoRenew ||
+          sub.billingCycle == BillingCycle.lifetime) {
+        continue;
+      }
+
+      var current = sub;
+      var cycles = 0;
+      while (cycles < 12) {
+        final due = current.nextBillingDate;
+        final dueDay = DateTime(due.year, due.month, due.day);
+        if (!dueDay.isBefore(today)) {
+          break;
+        }
+
+        final alreadyLogged = workingPayments.any(
+          (p) =>
+              p.subscriptionId == current.id &&
+              p.paidAt.year == dueDay.year &&
+              p.paidAt.month == dueDay.month &&
+              p.paidAt.day == dueDay.day,
+        );
+        if (!alreadyLogged) {
+          final amt = current.effectiveAmount;
+          final record = PaymentRecord(
+            id: _uuid.v4(),
+            subscriptionId: current.id,
+            subscriptionName: current.name,
+            amount: amt,
+            currency: current.currency,
+            paidAt: DateTime(
+              dueDay.year,
+              dueDay.month,
+              dueDay.day,
+              current.reminderHour,
+              current.reminderMinute,
+            ),
+            type: PaymentType.autoRenewal,
+            walletId: current.walletId,
+            note: '到期自动续费',
+          );
+          await _db.insertPaymentRecord(record);
+          workingPayments.add(record);
+
+          if (current.walletId != null) {
+            final wIdx =
+                workingWallets.indexWhere((w) => w.id == current.walletId);
+            if (wIdx != -1) {
+              final w = workingWallets[wIdx];
+              final deductInWalletCurrency = CurrencyService.convert(
+                amt,
+                current.currency,
+                w.currency,
+                exchangeRates,
+              );
+              final updatedWallet = w.copyWith(
+                balance: (w.balance - deductInWalletCurrency)
+                    .clamp(-9999999.0, 9999999.0),
+                updatedAt: now,
+              );
+              await _db.upsertWallet(updatedWallet);
+              workingWallets[wIdx] = updatedWallet;
+            }
+          }
+        }
+
+        final nextDate = current.nextCycleDate();
+        if (!nextDate.isAfter(due)) {
+          break;
+        }
+        current = current.copyWith(nextBillingDate: nextDate);
+        cycles++;
+      }
+
+      if (cycles > 0) {
+        await _db.upsertSubscription(current);
+        rolledCount++;
+      }
+    }
+
+    if (rolledCount > 0) {
+      _subscriptions = await _db.getSubscriptions();
+      _payments = await _db.getPaymentRecords();
+      _wallets = await _db.getWallets();
+      notifyListeners();
+      await _rescheduleNotifications();
+      _syncHomeWidgets();
+      unawaited(saveAutoSafetyBackup());
+    }
+    return rolledCount;
   }
 
   Future<void> recordPayment({
@@ -514,13 +688,15 @@ class AppStore extends ChangeNotifier {
     String note = '',
   }) async {
     final amt = overrideAmount ?? subscription.effectiveAmount;
+    final now = paidAt ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     final record = PaymentRecord(
       id: _uuid.v4(),
       subscriptionId: subscription.id,
       subscriptionName: subscription.name,
       amount: amt,
       currency: subscription.currency,
-      paidAt: paidAt ?? DateTime.now(),
+      paidAt: now,
       type: subscription.billingCycle == BillingCycle.lifetime
           ? PaymentType.lifetime
           : type,
@@ -531,8 +707,17 @@ class AppStore extends ChangeNotifier {
 
     if (advanceNextBillingDate &&
         subscription.billingCycle != BillingCycle.lifetime) {
+      var nextDate = subscription.nextCycleDate();
+      var guard = 0;
+      while (!DateTime(nextDate.year, nextDate.month, nextDate.day).isAfter(today) &&
+          guard < 24) {
+        final candidate = subscription.nextCycleDate(nextDate);
+        if (!candidate.isAfter(nextDate)) break;
+        nextDate = candidate;
+        guard++;
+      }
       final updatedSub = subscription.copyWith(
-        nextBillingDate: subscription.nextCycleDate(),
+        nextBillingDate: nextDate,
       );
       await _db.upsertSubscription(updatedSub);
     }
@@ -561,6 +746,7 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
     await _rescheduleNotifications();
     _syncHomeWidgets();
+    unawaited(saveAutoSafetyBackup());
   }
 
   Future<void> deletePaymentRecord(String id) async {
@@ -573,6 +759,7 @@ class AppStore extends ChangeNotifier {
     await _db.upsertWallet(wallet);
     _wallets = await _db.getWallets();
     notifyListeners();
+    unawaited(saveAutoSafetyBackup());
   }
 
   Future<void> topUpWallet(String walletId, double delta) async {
@@ -585,6 +772,7 @@ class AppStore extends ChangeNotifier {
     ));
     _wallets = await _db.getWallets();
     notifyListeners();
+    unawaited(saveAutoSafetyBackup());
   }
 
   Future<void> deleteWallet(String walletId) async {
@@ -598,6 +786,7 @@ class AppStore extends ChangeNotifier {
     _subscriptions = await _db.getSubscriptions();
     _wallets = await _db.getWallets();
     notifyListeners();
+    unawaited(saveAutoSafetyBackup());
   }
 
   // ---- Settings Mutations ----
@@ -898,6 +1087,7 @@ class AppStore extends ChangeNotifier {
     await _savePrefs();
     await _rescheduleNotifications();
     _syncHomeWidgets();
+    unawaited(saveAutoSafetyBackup());
     return _subscriptions.length;
   }
 

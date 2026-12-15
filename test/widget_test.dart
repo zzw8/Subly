@@ -9,17 +9,21 @@ import 'package:cardnest/data/price_watch_data.dart';
 import 'package:cardnest/data/sample_data.dart';
 import 'package:cardnest/l10n/app_l10n.dart';
 import 'package:cardnest/main.dart';
+import 'package:cardnest/models/payment_record.dart';
 import 'package:cardnest/models/subscription.dart';
+import 'package:cardnest/models/wallet.dart';
 import 'package:cardnest/providers/app_store.dart';
 import 'package:cardnest/screens/add_edit_subscription_screen.dart';
 import 'package:cardnest/screens/price_monitor_screen.dart';
 import 'package:cardnest/services/currency_service.dart';
 import 'package:cardnest/services/database_helper.dart';
 import 'package:cardnest/services/home_widget_service.dart';
+import 'package:cardnest/services/notification_service.dart';
 import 'package:cardnest/services/update_service.dart';
 import 'package:cardnest/widgets/bill_share_sheet.dart';
 import 'package:cardnest/widgets/spiral_card_view.dart';
 import 'package:cardnest/widgets/subscription_card_deck.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Subscription financial & Family AA calculations', () {
@@ -187,7 +191,7 @@ void main() {
   group('PriceWatchItem historical lookup & live merge', () {
     test('looks up price on exact/prior dates, computes min/max & merges CF payload', () {
       final items = PriceWatchPresets.initialItems();
-      expect(items.length, 9);
+      expect(items.length, 18);
       final spotify = items.firstWhere((e) => e.id == 'pw_spotify');
       expect(spotify.lowestPoint.price, 11.99);
       expect(spotify.highestPoint.price, 12.99);
@@ -712,6 +716,236 @@ void main() {
         expect(tester.takeException(), isNull);
       }
       expect(find.textContaining('••••'), findsWidgets);
+    });
+  });
+
+  group('v1.3.0 Price Monitor 2.0, ChatGPT plans, Auto-Renewal & Live Island', () {
+    test('BrandPresets includes ChatGPT Go and ChatGPT Business', () {
+      final go = BrandPresets.all.firstWhere((b) => b.key == 'chatgpt_go');
+      final biz = BrandPresets.all.firstWhere((b) => b.key == 'chatgpt_business');
+      expect(go.defaultAmount, 8);
+      expect(go.defaultCurrency, 'USD');
+      expect(biz.defaultAmount, 25);
+      expect(biz.supportsFamily, isTrue);
+      expect(biz.defaultFamilySeats, 2);
+    });
+
+    test('PriceWatchPresets covers 18 services and all 26 countries with Family AA & historyForRegion', () {
+      final items = PriceWatchPresets.initialItems();
+      expect(items.length, 18);
+      expect(items.any((e) => e.id == 'pw_chatgpt_go'), isTrue);
+      expect(items.any((e) => e.id == 'pw_chatgpt_business'), isTrue);
+      expect(PriceMonitorService.allCountries.length, 26);
+
+      for (final country in PriceMonitorService.allCountries) {
+        final matching = items.where((i) => i.hasCountry(country)).toList();
+        expect(matching, isNotEmpty, reason: 'Missing coverage for $country');
+      }
+
+      final spotify = items.firstWhere((e) => e.id == 'pw_spotify');
+      expect(spotify.supportsFamilyPricing, isTrue);
+      final usQuote = spotify.quoteForCountry('美国')!;
+      expect(usQuote.perSeatFamilyAmount, closeTo(19.99 / 6, 0.01));
+
+      final regPts = spotify.historyForRegion('土耳其');
+      expect(regPts.length, greaterThanOrEqualTo(2));
+
+      final merged = spotify.mergeLivePayload({
+        'primaryAmount': 12.99,
+        'quotes': [
+          {
+            'region': '土耳其',
+            'currency': 'TRY',
+            'amount': 115.0,
+            'familyAmount': 195.0,
+            'familySeats': 6,
+            'live': true,
+          },
+        ],
+        'regionHistory': {
+          '土耳其': [
+            {'date': '2026-06-01', 'price': 99.0, 'note': '历史快照', 'live': false},
+            {'date': '2026-12-15', 'price': 115.0, 'note': '官网实时抓取', 'live': true},
+          ],
+        },
+      });
+      expect(merged.historyForRegion('土耳其').last.price, 115.0);
+    });
+
+    test('AppStore load preserves existing user data even when prefs reset', () async {
+      SharedPreferences.setMockInitialValues({});
+      final db = DatabaseHelper.inMemory();
+      final userSub = Subscription(
+        id: 'user_keep_1',
+        name: 'My Custom Sub',
+        amount: 42,
+        currency: 'USD',
+        billingCycle: BillingCycle.monthly,
+        startDate: DateTime(2026, 11, 1),
+        nextBillingDate: DateTime(2027, 1, 1),
+      );
+      await db.upsertSubscription(userSub);
+
+      final store = AppStore(db: db, skipPrefs: false);
+      await store.load();
+      expect(store.subscriptions.length, 1);
+      expect(store.subscriptions.first.id, 'user_keep_1');
+      expect(store.subscriptions.first.name, 'My Custom Sub');
+    });
+
+    test('AppStore processAutoRenewals & recordPayment roll overdue billing forward idempotently', () async {
+      final db = DatabaseHelper.inMemory();
+      final wallet = PrepaidWallet(
+        id: 'w1',
+        name: 'Visa Card',
+        balance: 100,
+        currency: 'USD',
+        updatedAt: DateTime(2026, 11, 1),
+      );
+      final dueSub = Subscription(
+        id: 'sub_auto_1',
+        name: 'ChatGPT Plus',
+        brandKey: 'chatgpt_plus',
+        amount: 20,
+        currency: 'USD',
+        billingCycle: BillingCycle.monthly,
+        startDate: DateTime(2026, 10, 10),
+        nextBillingDate: DateTime(2026, 11, 10),
+        autoRenew: true,
+        walletId: 'w1',
+      );
+      await db.replaceAll(
+        subscriptions: [dueSub],
+        payments: const [],
+        wallets: [wallet],
+      );
+
+      final store = AppStore(db: db, skipPrefs: true);
+      await store.load();
+      final rolled = await store.processAutoRenewals(DateTime(2026, 12, 15, 10, 0));
+      expect(rolled, 1);
+      expect(store.subscriptions.first.nextBillingDate, DateTime(2027, 1, 10));
+      expect(store.payments.length, 2);
+      expect(store.payments.first.type, PaymentType.autoRenewal);
+      expect(store.wallets.first.balance, closeTo(60, 0.01));
+
+      // Idempotent on second pass for the same reference date
+      final rolledAgain = await store.processAutoRenewals(DateTime(2026, 12, 15, 10, 0));
+      expect(rolledAgain, 0);
+      expect(store.payments.length, 2);
+
+      // Manual payment on overdue sub advances past reference date
+      final overdueManual = Subscription(
+        id: 'sub_man_1',
+        name: 'Netflix',
+        amount: 15,
+        currency: 'USD',
+        billingCycle: BillingCycle.monthly,
+        startDate: DateTime(2026, 10, 1),
+        nextBillingDate: DateTime(2026, 11, 1),
+        autoRenew: false,
+      );
+      await store.addOrUpdateSubscription(overdueManual);
+      await store.recordPayment(
+        subscription: overdueManual,
+        paidAt: DateTime(2026, 12, 15),
+      );
+      final updatedManual =
+          store.subscriptions.firstWhere((s) => s.id == 'sub_man_1');
+      expect(
+        updatedManual.nextBillingDate.isAfter(DateTime(2026, 12, 15)),
+        isTrue,
+      );
+    });
+
+    test('NotificationService groups multiple due-day subscriptions into one Live Island day', () {
+      final d = DateTime(2026, 12, 20);
+      final s1 = Subscription(
+        id: '1',
+        name: 'ChatGPT Go',
+        brandKey: 'chatgpt_go',
+        amount: 8,
+        billingCycle: BillingCycle.monthly,
+        startDate: d,
+        nextBillingDate: d,
+      );
+      final s2 = Subscription(
+        id: '2',
+        name: 'Spotify Premium',
+        brandKey: 'spotify',
+        amount: 12.99,
+        billingCycle: BillingCycle.monthly,
+        startDate: d,
+        nextBillingDate: d,
+      );
+      final s3 = Subscription(
+        id: '3',
+        name: 'Obsidian',
+        amount: 4,
+        billingCycle: BillingCycle.monthly,
+        startDate: d.add(const Duration(days: 3)),
+        nextBillingDate: d.add(const Duration(days: 3)),
+      );
+      final grouped = NotificationService.groupSubscriptionsByDueDay([s1, s2, s3]);
+      expect(grouped['2026-12-20']?.length, 2);
+      expect(grouped['2026-12-23']?.length, 1);
+    });
+
+    testWidgets('PriceMonitorScreen 2.0 renders country filter, Family AA, and dual currency without overflow in zhHans/zhHant/en',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final db = DatabaseHelper.inMemory();
+      final store = AppStore(db: db, skipPrefs: true);
+      await store.load();
+
+      for (final loc in const [
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+        Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+        Locale('en'),
+      ]) {
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AppStore>.value(
+            value: store,
+            child: MaterialApp(
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: const [
+                Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+                Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+                Locale('en'),
+              ],
+              locale: loc,
+              home: const PriceMonitorScreen(),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
+      }
+
+      // Toggle Family AA mode & select Turkey country chip
+      final turkeyFinder = find.text('Turkey');
+      expect(turkeyFinder, findsWidgets);
+      await tester.tap(turkeyFinder.first);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+
+      final indFinder = find.text('Individual');
+      if (indFinder.evaluate().isNotEmpty) {
+        await tester.tap(indFinder.first);
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(find.textContaining('Per-seat'), findsWidgets);
+      }
+      expect(tester.takeException(), isNull);
     });
   });
 }
