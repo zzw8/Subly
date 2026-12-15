@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_原創獨立開發-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.1.1-10B981?style=for-the-badge" alt="v1.1.1" />
+  <img src="https://img.shields.io/badge/Release-v1.1.2-10B981?style=for-the-badge" alt="v1.1.2" />
   <img src="https://img.shields.io/badge/Price-¥0_永久免費-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.1.1`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
+**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.1.2`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,7 +62,7 @@
 
 ---
 
-## ⚙️ 具體功能清單（v1.1.1）
+## ⚙️ 具體功能清單（v1.1.2）
 
 ### 1. 🪪 3D 液態玻璃卡包與 58+ 服務範本
 - **三種檢視自由切換**：支援 **3D 螺旋卡包**、**完整平鋪**、**緊湊列表檢視**，伴隨跟手觸壓縮放與細膩震動回饋。
@@ -100,23 +100,23 @@
   3. **4×1 倒數膠囊條**：桌面橫條直覺顯示下一筆扣費倒數計時與金額。
 - 支援於 App 內 **設定 → Android 桌面小工具** 即時預覽樣式並一鍵釘選（Pin）至系統桌面（`v1.1.1` 已採用純 `FrameLayout` + 輕量 PNG 重構小工具，徹底修復部分機型載入異常問題）。
 
-### 8. 💳 多預存錢包、本地鬧鐘提醒與全量三語
+### 8. 💳 多預存錢包、本地鬧鐘提醒、全量三語與 JSON 備份
 - **多預存錢包**：管理禮品卡、外幣虛擬卡及各類儲值帳戶，支援多套精選錢包封面皮膚，關聯訂閱扣款時自動更新可用餘額。
 - **原生本地精準提醒**：透過 Kotlin 呼叫系統 `AlarmManager` 與 `NotificationManager`，支援多提前天數本地推播提醒，無需背景常駐與雲端推播通道。
-- **簡 / 繁 / En 全面適配**：支援應用內無縫切換 **简体中文 / 繁體中文 / English**，已通過 390×844 窄螢幕全頁面溢出測試；支援一鍵匯出 / 匯入完整 JSON 備份遷移資料。
+- **簡 / 繁 / En 全面適配與 JSON 備份恢復（v1.1.2）**：支援應用內無縫切換 **简体中文 / 繁體中文 / English**，已通過 390×844 窄螢幕全頁面溢出測試；支援原生 `.json` 檔案儲存/選擇匯入匯出（Android SAF，防輸入法貼上截斷）、恢復彈窗「一鍵從剪貼簿貼上」與彈窗內聯即時校驗預覽、全量容錯解析（BOM/Markdown程式碼區塊/空日期/`camelCase`/重複ID覆蓋）及恢復後重新整理桌面小工具（`v1.1.2`）。
 
 ---
 
-## 📦 下載與校驗（v1.1.1）
+## 📦 下載與校驗（v1.1.2）
 
-- **CDN 直鏈高速下載（v1.1.1）**：[`Subly-v1.1.1.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.1.apk)
+- **CDN 直鏈高速下載（v1.1.2）**：[`Subly-v1.1.2.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.2.apk)
 - **GitHub Releases 下載**：[`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **官方網站直下**：[`https://subly.abits.top/`](https://subly.abits.top/)
-- **安裝包大小**：`58.84 MB`（`61,695,679` 位元組）
+- **安裝包大小**：`58.93 MB`（`61,793,983` 位元組）
 - **適用系統**：Android 7.0+（API 24+）
 - **SHA-256 校驗碼**：
   ```text
-  64cab6c1e6abc35d9bf0a93ba16ea5545bad549c8f4f3a20f72ec6fa50a65a3b
+  4ba8075174a8f07b59fac708b3564940c07bdfa04a1e31d3fa7b1dd873880e5e
   ```
 
 > 提示：目前 APK 使用 Android Debug 憑證簽章，安裝前請核對上方 SHA-256 校驗碼。
