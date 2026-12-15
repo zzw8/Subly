@@ -1,0 +1,21 @@
+# Flutter / Dart build & cache
+.dart_tool/
+.packages
+build/
+coverage/
+
+# Android build, local SDK paths & keystores
+android/.gradle/
+android/.local-m2/
+android/local.properties
+android/local-m2-init.gradle
+android/build/
+android/app/build/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Tooling & secrets
+.work/
+*.token

@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_Independent_Work-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.1.2-10B981?style=for-the-badge" alt="v1.1.2" />
+  <img src="https://img.shields.io/badge/Release-v1.2.0-10B981?style=for-the-badge" alt="v1.2.0" />
   <img src="https://img.shields.io/badge/Price-Free_Forever-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.1.2`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
+**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.2.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,13 +62,13 @@
 
 ---
 
-## ⚙️ Detailed Feature Specifications (`v1.1.2`)
+## ⚙️ Detailed Feature Specifications (`v1.2.0`)
 
 ### 1. 🪪 3D Liquid Glass Wallet & 58+ Brand Presets
 - **Three Switchable Views**: **3D Spiral Deck**, **Flat Cards**, and **Compact List**, paired with tactile press feedback.
 - **58+ Global & Regional Presets**: Ready-to-pick vector icons and custom card skins for ChatGPT, Claude, Google AI, Spotify, Netflix, YouTube, iCloud+, Apple Music, Cursor, QQ Music, NetEase Cloud Music, Bilibili, 88VIP, JD PLUS, Baidu Netdisk, plus full custom card creation.
-- **6 Billing Cycles with Smart Date Clamping**: Weekly, Monthly, Quarterly, Semi-Annual, Yearly, and Lifetime (one-time) with leap-year & short-month clamping.
-- **One-Tap Privacy Mask**: Blur sensitive subscription names and amounts across the app and home widgets when sharing your screen.
+- **6 Billing Cycles with Smart Date Clamping**: Weekly, Monthly, Quarterly, Semi-Annual, Yearly, and Lifetime plans; switching cycles or start dates auto-calculates the next billing date with leap-year and short-month clamping.
+- **Privacy Mask & 1-Tap Bill Share Card**: Blur sensitive names and amounts everywhere, or generate **3× HD Subscription Bill Cards** (Light Glass / Obsidian Gold, with Privacy Mask toggle) to save or share directly.
 
 ### 2. 📊 Spend Overview, Analytics & Monthly Budget
 - **Paid / Pending / Estimated Totals**: Track recorded charges versus upcoming scheduled renewals against your configurable monthly budget bar.
@@ -100,23 +100,23 @@
   3. **4×1 Next-Due Capsule Strip**: Sleek countdown strip showing days left and bill amount.
 - Preview all 3 sizes inside **Settings → Home Widgets** and pin directly to your Android launcher in one tap (`v1.1.1` fixes `RemoteViews` inflation compatibility across launchers using `<FrameLayout>` containers and lightweight PNG icons).
 
-### 8. 💳 Prepaid Wallets, Local Reminders, Trilingual UI & JSON Backup
+### 8. 💳 Prepaid Wallets, Local Reminders & Trilingual UI
 - **Multi-Prepaid Wallets**: Manage gift cards and virtual cards with custom leather/glass covers and automatic balance deductions.
 - **Local Kotlin Reminders**: Native `AlarmManager` & `NotificationManager` scheduling with configurable lead days—no cloud push required.
-- **Full `简体中文` / `繁體中文` / `English` UI & Resilient JSON Backup (`v1.1.2`)**: Instant switching, zero-overflow verified at `390×844`. Supports native `.json` file export & pick via Android SAF (avoiding keyboard paste truncation), 1-tap clipboard paste with inline live validation preview, resilient parsing (BOM / Markdown fences / empty date strings / `camelCase` / `ConflictAlgorithm.replace`), and automatic home widget refresh after restore (`v1.1.2`).
+- **Full `简体中文` / `繁體中文` / `English` UI & Auto-Update**: Zero-overflow verified at `390×844`; built-in **in-app auto-updater** (streamed APK download + SHA-256 verification + 1-tap install), **first-run welcome onboarding**, and native `.json` file export/pick & clipboard paste (`v1.2.0` also resolves dark-mode button contrast, privacy masking gaps, calendar battery efficiency, and delete confirmations).
 
 ---
 
-## 📦 Download & Verification (`v1.1.2`)
+## 📦 Download & Verification (`v1.2.0`)
 
-- **Direct CDN Download (`v1.1.2`)**: [`Subly-v1.1.2.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.2.apk)
+- **Direct CDN Download (`v1.2.0`)**: [`Subly-v1.2.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.2.0.apk)
 - **GitHub Releases**: [`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **Official Website**: [`https://subly.abits.top/`](https://subly.abits.top/)
-- **APK Size**: `58.93 MB` (`61,793,983 bytes`)
+- **APK Size**: `59.31 MB` (`62,187,811 bytes`)
 - **Minimum Android**: Android 7.0+ (`API 24+`)
 - **SHA-256 Checksum**:
   ```text
-  4ba8075174a8f07b59fac708b3564940c07bdfa04a1e31d3fa7b1dd873880e5e
+  4858c3aafc92576c3b4a3bd5c99266677281f5f50d90336ffc8a3be73fdec278
   ```
 
 > Note: Signed with the Android Debug key; please verify the SHA-256 digest above prior to installation.

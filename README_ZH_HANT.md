@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_原創獨立開發-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.1.2-10B981?style=for-the-badge" alt="v1.1.2" />
+  <img src="https://img.shields.io/badge/Release-v1.2.0-10B981?style=for-the-badge" alt="v1.2.0" />
   <img src="https://img.shields.io/badge/Price-¥0_永久免費-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.1.2`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
+**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.2.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,13 +62,13 @@
 
 ---
 
-## ⚙️ 具體功能清單（v1.1.2）
+## ⚙️ 具體功能清單（v1.2.0）
 
 ### 1. 🪪 3D 液態玻璃卡包與 58+ 服務範本
 - **三種檢視自由切換**：支援 **3D 螺旋卡包**、**完整平鋪**、**緊湊列表檢視**，伴隨跟手觸壓縮放與細膩震動回饋。
 - **58+ 國內外熱門服務預設**：內建 ChatGPT、Claude、Google AI、Spotify、Netflix、YouTube、iCloud+、Apple Music、Cursor、QQ 音樂、網易雲音樂、嗶哩嗶哩、88VIP、京東 PLUS、百度網盤等精細向量圖示與配色皮膚，並支援完全自訂卡片。
-- **6 種計費週期與月底鉗位**：支援 **每週 / 每月 / 每季 / 半年 / 每年 / 終身買斷**，自動處理 2 月 28/29 日及大小月扣費日鉗位，精準計算月均與日均成本。
-- **一鍵隱私遮罩模式**：示範或分享螢幕時一鍵隱藏敏感訂閱名稱與金額。
+- **6 種計費週期與月底鉗位**：支援 **每週 / 每月 / 每季 / 半年 / 每年 / 終身買斷**，切換週期或變更首次訂閱日會自動推算下次扣費日並處理 2 月 28/29 日及大小月鉗位，精準計算月均與日均成本。
+- **一鍵隱私遮罩與帳單卡片分享**：支援全鏈路隱私遮罩，並在統計/總覽頁一鍵產生 **3× 超清「訂閱帳單卡片」** PNG（液態淺白/曜石黑金 + 隱私遮罩），直接儲存相簿或分享。
 
 ### 2. 📊 支出總覽、多維統計與預算看板
 - **本月 / 本年預算與進度條**：即時區分 **已記帳**、**待記帳** 與 **預計總支出**，超支自動變色預警。
@@ -100,23 +100,23 @@
   3. **4×1 倒數膠囊條**：桌面橫條直覺顯示下一筆扣費倒數計時與金額。
 - 支援於 App 內 **設定 → Android 桌面小工具** 即時預覽樣式並一鍵釘選（Pin）至系統桌面（`v1.1.1` 已採用純 `FrameLayout` + 輕量 PNG 重構小工具，徹底修復部分機型載入異常問題）。
 
-### 8. 💳 多預存錢包、本地鬧鐘提醒、全量三語與 JSON 備份
+### 8. 💳 多預存錢包、本地鬧鐘提醒與全量三語
 - **多預存錢包**：管理禮品卡、外幣虛擬卡及各類儲值帳戶，支援多套精選錢包封面皮膚，關聯訂閱扣款時自動更新可用餘額。
 - **原生本地精準提醒**：透過 Kotlin 呼叫系統 `AlarmManager` 與 `NotificationManager`，支援多提前天數本地推播提醒，無需背景常駐與雲端推播通道。
-- **簡 / 繁 / En 全面適配與 JSON 備份恢復（v1.1.2）**：支援應用內無縫切換 **简体中文 / 繁體中文 / English**，已通過 390×844 窄螢幕全頁面溢出測試；支援原生 `.json` 檔案儲存/選擇匯入匯出（Android SAF，防輸入法貼上截斷）、恢復彈窗「一鍵從剪貼簿貼上」與彈窗內聯即時校驗預覽、全量容錯解析（BOM/Markdown程式碼區塊/空日期/`camelCase`/重複ID覆蓋）及恢復後重新整理桌面小工具（`v1.1.2`）。
+- **簡 / 繁 / En 全面適配與省心體驗**：支援應用內無縫切換 **简体中文 / 繁體中文 / English**；支援 **App 內自動更新推送**（啟動偵測 + 進度條串流下載 + SHA-256 校驗安裝）、**首次安裝歡迎引導**，以及 **`.json` 檔案匯出/選擇與一鍵貼上剪貼簿**（`v1.2.0` 亦修復深色模式、隱私全鏈路、日曆省電與誤觸確認等 7 項細節）。
 
 ---
 
-## 📦 下載與校驗（v1.1.2）
+## 📦 下載與校驗（v1.2.0）
 
-- **CDN 直鏈高速下載（v1.1.2）**：[`Subly-v1.1.2.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.2.apk)
+- **CDN 直鏈高速下載（v1.2.0）**：[`Subly-v1.2.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.2.0.apk)
 - **GitHub Releases 下載**：[`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **官方網站直下**：[`https://subly.abits.top/`](https://subly.abits.top/)
-- **安裝包大小**：`58.93 MB`（`61,793,983` 位元組）
+- **安裝包大小**：`59.31 MB`（`62,187,811` 位元組）
 - **適用系統**：Android 7.0+（API 24+）
 - **SHA-256 校驗碼**：
   ```text
-  4ba8075174a8f07b59fac708b3564940c07bdfa04a1e31d3fa7b1dd873880e5e
+  4858c3aafc92576c3b4a3bd5c99266677281f5f50d90336ffc8a3be73fdec278
   ```
 
 > 提示：目前 APK 使用 Android Debug 憑證簽章，安裝前請核對上方 SHA-256 校驗碼。

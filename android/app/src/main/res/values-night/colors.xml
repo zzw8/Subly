@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launch_bg">#000000</color>
+    <color name="widget_bg_start">#1D2129</color>
+    <color name="widget_bg_end">#13161C</color>
+    <color name="widget_stroke">#303744</color>
+    <color name="widget_tray_bg">#242934</color>
+    <color name="widget_pill_bg">#1F3352</color>
+    <color name="widget_pill_text">#64B5FF</color>
+    <color name="widget_text_primary">#F5F7FA</color>
+    <color name="widget_text_secondary">#A6B0C2</color>
+    <color name="widget_text_muted">#747F94</color>
+    <color name="widget_divider">#2D3340</color>
+    <color name="widget_aa_bg">#1A3425</color>
+    <color name="widget_aa_text">#4CE08A</color>
+    <color name="widget_urgent_bg">#3E1D1E</color>
+    <color name="widget_urgent_text">#FF7A73</color>
+</resources>
