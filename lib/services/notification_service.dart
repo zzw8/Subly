@@ -114,6 +114,22 @@ class NotificationService {
     } catch (_) {}
   }
 
+  bool get supportsOverlaySettings => _isAndroid;
+
+  Future<bool> canDrawOverlays() => _overlayPermission('canDrawOverlays');
+
+  Future<bool> requestOverlayPermission() =>
+      _overlayPermission('requestOverlayPermission');
+
+  Future<bool> _overlayPermission(String method) async {
+    if (!_isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>(method) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> requestPermissions() async {
     if (!_isAndroid || _disabledForSession) return false;
     await init();

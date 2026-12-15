@@ -11,7 +11,7 @@ import android.os.Build
 
 class RenewalAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == LiveIslandNotificationHelper.ACTION_DISMISS_LIVE_ISLAND) {
+        if (intent.action == ACTION_DISMISS_LIVE_ISLAND) {
             LiveIslandNotificationHelper.cancelLiveIsland(context)
             return
         }
@@ -37,6 +37,7 @@ class RenewalAlarmReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val ACTION_DISMISS_LIVE_ISLAND = "com.cardnest.cardnest.ACTION_DISMISS_LIVE_ISLAND"
         const val CHANNEL_ID = "cardnest_renewals"
         const val CHANNEL_NAME = "订阅续费提醒"
         const val CHANNEL_DESC = "提前提醒即将到期的订阅扣费与试用期结束"

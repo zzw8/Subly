@@ -27,9 +27,9 @@ class PriceMonitorScreen extends StatefulWidget {
 }
 
 class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
-  static const _prefsKeyWatch = 'cardnest_price_watch_v3';
-  static const _prefsKeyWatchSync = 'cardnest_price_watch_sync_v3';
-  static const _prefsKeyWatchSource = 'cardnest_price_watch_source_v3';
+  static const _prefsKeyWatch = 'cardnest_price_watch_v4';
+  static const _prefsKeyWatchSync = 'cardnest_price_watch_sync_v4';
+  static const _prefsKeyWatchSource = 'cardnest_price_watch_source_v4';
 
   late List<PriceWatchItem> _items;
   final _searchCtrl = TextEditingController();
@@ -41,6 +41,7 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
   String _syncSource = '';
   int _liveQuoteCount = 0;
   int _totalQuoteCount = 0;
+  int get _refCount => (_totalQuoteCount - _liveQuoteCount).clamp(0, 9999);
 
   @override
   void initState() {
@@ -174,8 +175,8 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
       if (!silent && mounted) {
         final msg = priceRes != null
             ? l10n.t(
-                '已同步 ${priceRes.liveQuoteCount}/$_totalQuoteCount 条官网实时报价 · 26 国汇率已更新',
-                '已同步 ${priceRes.liveQuoteCount}/$_totalQuoteCount 條官網即時報價 · 26 國匯率已更新',
+                '已同步 ${priceRes.liveQuoteCount}/$_totalQuoteCount 条实时报价 · 26 国汇率已更新',
+                '已同步 ${priceRes.liveQuoteCount}/$_totalQuoteCount 條即時報價 · 26 國匯率已更新',
                 'Synced ${priceRes.liveQuoteCount}/$_totalQuoteCount live quotes & 26 FX rates',
               )
             : rateOk
@@ -431,7 +432,11 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '$_liveQuoteCount/$_totalQuoteCount ${l10n.t('官网实抓', '官網實抓', 'live')}',
+                      l10n.t(
+                        '$_liveQuoteCount 实抓 · $_refCount 参考',
+                        '$_liveQuoteCount 實抓 · $_refCount 參考',
+                        '$_liveQuoteCount live · $_refCount reference',
+                      ),
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
@@ -654,6 +659,38 @@ class _PriceMonitorScreenState extends State<PriceMonitorScreen> {
                 onRecordPrice: () => _recordNewPrice(realIndex),
               );
             }),
+          Builder(
+            builder: (_) {
+              final auxSet = <String>{};
+              for (final it in _items) {
+                for (final s in it.sourcesUsed) {
+                  if (s != '官网直抓' && s != '参考基准' && s != 'Official' && s != 'Ref') {
+                    auxSet.add(s);
+                  }
+                }
+              }
+              final auxHint = auxSet.isNotEmpty
+                  ? auxSet.first
+                  : l10n.t('AI价网', 'AI價網', 'AI Price');
+              return Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  l10n.t(
+                    '数据来源：官网直抓 · 辅助：$auxHint · ECB 汇率',
+                    '資料來源：官網直抓 · 輔助：$auxHint · ECB 匯率',
+                    'Sources: Official web · $auxHint · ECB FX',
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey,
+                    height: 1.3,
+                  ),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -968,13 +1005,16 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                             ],
                           ),
                           const SizedBox(height: 10),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.end,
+                            spacing: 8,
+                            runSpacing: 4,
                             children: [
                               Text(
                                 CurrencyService.format(
                                   displayPoint.price,
                                   activeCurrency,
+                                  trimZeroDecimals: true,
                                   masked: widget.privacyMode,
                                 ),
                                 style: const TextStyle(
@@ -985,11 +1025,10 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                               ),
                               if (activeCurrency != widget.primaryCurrency &&
                                   !widget.privacyMode) ...[
-                                const SizedBox(width: 8),
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 3),
                                   child: Text(
-                                    '≈ ${CurrencyService.format(convertedHist, widget.primaryCurrency)}',
+                                    '≈ ${CurrencyService.format(convertedHist, widget.primaryCurrency, trimZeroDecimals: true)}',
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: Colors.grey.shade500,
@@ -998,7 +1037,6 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                                   ),
                                 ),
                               ],
-                              const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
@@ -1170,7 +1208,8 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                                   Text(
                                     CurrencyService.format(
                                       pt.price,
-                                      item.currency,
+                                      activeCurrency,
+                                      trimZeroDecimals: true,
                                       masked: widget.privacyMode,
                                     ),
                                     style: const TextStyle(
@@ -1340,10 +1379,6 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
             .compareTo(effectiveRegionalConverted(b));
       });
 
-    const zeroDecimalCurrencies = {
-      'JPY', 'KRW', 'IDR', 'VND', 'COP', 'NGN', 'PKR', 'PHP', 'INR', 'THB', 'TWD'
-    };
-
     // Compute benchmark price in primaryCurrency for savings percentage badge
     RegionalQuote? benchQuote;
     for (final q in allQuotes) {
@@ -1482,11 +1517,8 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                               CurrencyService.format(
                                 headlinePrice,
                                 displayChartCurrency,
+                                trimZeroDecimals: true,
                                 masked: widget.privacyMode,
-                                decimals: zeroDecimalCurrencies
-                                        .contains(displayChartCurrency)
-                                    ? 0
-                                    : 2,
                               ),
                               style: TextStyle(
                                 fontSize: 28,
@@ -1510,6 +1542,7 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                             CurrencyService.format(
                               convertForChart(prevRawPrice),
                               displayChartCurrency,
+                              trimZeroDecimals: true,
                               masked: widget.privacyMode,
                             ),
                             style: TextStyle(
@@ -1527,8 +1560,8 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
                     const SizedBox(height: 2),
                     Text(
                       activePoint != null
-                          ? '${l10n.formatFullDate(activePoint.date)} · ≈ ${CurrencyService.format(headlineConverted, widget.primaryCurrency, masked: widget.privacyMode)} · ${activePoint.note}'
-                          : '${_selectedHistoryRegion != null ? '${l10n.regionName(_selectedHistoryRegion!)} · ' : ''}${l10n.t('最低', '最低', 'Min')} ${CurrencyService.format(convertForChart(chartLowRaw), displayChartCurrency, masked: widget.privacyMode, decimals: zeroDecimalCurrencies.contains(displayChartCurrency) ? 0 : 2)} · ${l10n.t('最高', '最高', 'Max')} ${CurrencyService.format(convertForChart(chartHighRaw), displayChartCurrency, masked: widget.privacyMode, decimals: zeroDecimalCurrencies.contains(displayChartCurrency) ? 0 : 2)}',
+                          ? '${l10n.formatFullDate(activePoint.date)} · ≈ ${CurrencyService.format(headlineConverted, widget.primaryCurrency, masked: widget.privacyMode, trimZeroDecimals: true)} · ${activePoint.note}'
+                          : '${_selectedHistoryRegion != null ? '${l10n.regionName(_selectedHistoryRegion!)} · ' : ''}${l10n.t('最低', '最低', 'Min')} ${CurrencyService.format(convertForChart(chartLowRaw), displayChartCurrency, masked: widget.privacyMode, trimZeroDecimals: true)} · ${l10n.t('最高', '最高', 'Max')} ${CurrencyService.format(convertForChart(chartHighRaw), displayChartCurrency, masked: widget.privacyMode, trimZeroDecimals: true)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1986,12 +2019,13 @@ class _PriceWatchCardState extends State<_PriceWatchCard> {
             final origText = CurrencyService.format(
               displayAmt,
               q.currency,
+              trimZeroDecimals: true,
               masked: widget.privacyMode,
-              decimals: zeroDecimalCurrencies.contains(q.currency) ? 0 : 2,
             );
             final convText = CurrencyService.format(
               converted,
               widget.primaryCurrency,
+              trimZeroDecimals: true,
               masked: widget.privacyMode,
             );
 

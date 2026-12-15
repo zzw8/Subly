@@ -8,7 +8,35 @@ import '../l10n/app_l10n.dart';
 import 'http_fetcher.dart';
 import 'notification_service.dart';
 
+class AbiApkAsset {
+  final List<String> urls;
+  final String sha256;
+  final int fileSizeBytes;
+
+  const AbiApkAsset({
+    required this.urls,
+    required this.sha256,
+    required this.fileSizeBytes,
+  });
+
+  factory AbiApkAsset.fromJson(Map<String, dynamic> json) {
+    final mirrors = json['urls'] ?? json['apkUrls'];
+    final urls = {
+      if (mirrors is List) ...mirrors.whereType<String>().map((s) => s.trim()),
+      (json['apkUrl'] ?? json['url'] ?? '').toString().trim(),
+    }..remove('');
+    final size = json['fileSizeBytes'] ?? json['sizeBytes'];
+    return AbiApkAsset(
+      urls: urls.toList(),
+      sha256: (json['sha256'] ?? '').toString().trim(),
+      fileSizeBytes: size is num ? size.toInt() : int.tryParse('$size') ?? 0,
+    );
+  }
+}
+
 class AppReleaseInfo {
+  final Map<String, AbiApkAsset> abiApks;
+  final List<String> urls;
   final String versionName;
   final int versionCode;
   final String apkUrl;
@@ -24,6 +52,8 @@ class AppReleaseInfo {
     required this.versionName,
     required this.versionCode,
     required this.apkUrl,
+    this.abiApks = const {},
+    this.urls = const [],
     this.fallbackUrl = 'https://subly.abits.top/',
     this.sha256 = '',
     this.fileSizeBytes = 0,
@@ -64,6 +94,8 @@ class UpdateService extends ChangeNotifier {
       MethodChannel('com.cardnest.cardnest/updater');
 
   static const String manifestUrl = 'https://subly.abits.top/version.json';
+  static const String rawManifestUrl =
+      'https://raw.githubusercontent.com/zzw8/Subly/main/version.json';
   static const String githubLatestUrl =
       'https://api.github.com/repos/zzw8/Subly/releases/latest';
 
@@ -73,9 +105,10 @@ class UpdateService extends ChangeNotifier {
 
   static bool autoCheckEnabled = true;
 
-  String currentVersionName = '1.3.0';
-  int currentVersionCode = 6;
-  bool _versionLoaded = false;
+  String currentVersionName = '1.3.1';
+  int currentVersionCode = 7;
+  List<String> _supportedAbis = const [];
+  Future<void>? _versionLoad;
 
   AppReleaseInfo? availableRelease;
   bool isChecking = false;
@@ -102,9 +135,9 @@ class UpdateService extends ChangeNotifier {
     return null;
   }
 
-  Future<void> loadCurrentVersion() async {
-    if (_versionLoaded) return;
-    _versionLoaded = true;
+  Future<void> loadCurrentVersion() => _versionLoad ??= _loadCurrentVersion();
+
+  Future<void> _loadCurrentVersion() async {
     if (!_isAndroid) return;
     try {
       final map = await _channel.invokeMapMethod<String, dynamic>('getAppVersion');
@@ -121,6 +154,19 @@ class UpdateService extends ChangeNotifier {
       }
     } catch (_) {
       // Fallback to compiled version defaults
+    }
+    try {
+      _supportedAbis =
+          await _channel.invokeListMethod<String>('getSupportedAbis') ?? const [];
+    } on MissingPluginException {
+      // Older platforms only support the universal APK.
+    } on PlatformException {
+      _supportedAbis = const [];
+    }
+    try {
+      await _channel.invokeMethod<void>('cleanupApks');
+    } catch (_) {
+      // Cache maintenance should never prevent update checks.
     }
   }
 
@@ -154,9 +200,12 @@ class UpdateService extends ChangeNotifier {
 
     try {
       AppReleaseInfo? remote;
-      final primaryRaw = await fetchText(manifestUrl);
-      if (primaryRaw != null && primaryRaw.isNotEmpty) {
-        remote = parseManifestJson(primaryRaw);
+      for (final url in [manifestUrl, rawManifestUrl]) {
+        final raw = await fetchText(url);
+        if (raw != null) {
+          remote = parseManifestJson(raw, supportedAbis: _supportedAbis);
+          if (remote != null) break;
+        }
       }
       if (remote == null) {
         final ghRaw = await fetchText(githubLatestUrl);
@@ -258,6 +307,8 @@ class UpdateService extends ChangeNotifier {
         'downloadAndInstallApk',
         {
           'url': target.apkUrl,
+          'urls': target.urls,
+          'fileSizeBytes': target.fileSizeBytes,
           'sha256': target.sha256,
           'fileName': fileName,
         },
@@ -317,7 +368,10 @@ class UpdateService extends ChangeNotifier {
     }
   }
 
-  static AppReleaseInfo? parseManifestJson(String raw) {
+  static AppReleaseInfo? parseManifestJson(
+    String raw, {
+    List<String> supportedAbis = const [],
+  }) {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return null;
@@ -325,18 +379,25 @@ class UpdateService extends ChangeNotifier {
           .toString()
           .replaceFirst(RegExp(r'^v', caseSensitive: false), '')
           .trim();
-      final apkUrl = (decoded['apkUrl'] ?? decoded['url'] ?? '').toString().trim();
-      if (versionName.isEmpty || apkUrl.isEmpty) return null;
+      final abiApks = <String, AbiApkAsset>{};
+      final assets = decoded['abiApks'];
+      if (assets is Map<String, dynamic>) {
+        for (final entry in assets.entries) {
+          if (entry.value is! Map<String, dynamic>) continue;
+          final asset = AbiApkAsset.fromJson(entry.value);
+          if (asset.urls.isNotEmpty) abiApks[entry.key] = asset;
+        }
+      }
+      final selected =
+          supportedAbis.map((abi) => abiApks[abi]).nonNulls.firstOrNull ??
+          abiApks['universal'] ??
+          AbiApkAsset.fromJson(decoded);
+      if (versionName.isEmpty || selected.urls.isEmpty) return null;
 
       final codeRaw = decoded['versionCode'];
       final versionCode = codeRaw is num
           ? codeRaw.toInt()
           : int.tryParse(codeRaw?.toString() ?? '') ?? 0;
-      final sizeRaw = decoded['fileSizeBytes'] ?? decoded['sizeBytes'];
-      final fileSizeBytes = sizeRaw is num
-          ? sizeRaw.toInt()
-          : int.tryParse(sizeRaw?.toString() ?? '') ?? 0;
-
       String zhHans = '';
       String zhHant = '';
       String en = '';
@@ -352,12 +413,14 @@ class UpdateService extends ChangeNotifier {
       return AppReleaseInfo(
         versionName: versionName,
         versionCode: versionCode,
-        apkUrl: apkUrl,
+        apkUrl: selected.urls.first,
+        urls: selected.urls,
+        abiApks: abiApks,
         fallbackUrl: (decoded['fallbackUrl'] ?? 'https://subly.abits.top/')
             .toString()
             .trim(),
-        sha256: (decoded['sha256'] ?? '').toString().trim(),
-        fileSizeBytes: fileSizeBytes,
+        sha256: selected.sha256,
+        fileSizeBytes: selected.fileSizeBytes,
         changelogZhHans: zhHans,
         changelogZhHant: zhHant,
         changelogEn: en,
@@ -383,6 +446,7 @@ class UpdateService extends ChangeNotifier {
               .toString();
 
       String apkUrl = '';
+      String? assetDigest;
       int fileSizeBytes = 0;
       final assets = decoded['assets'];
       if (assets is List) {
@@ -391,6 +455,8 @@ class UpdateService extends ChangeNotifier {
             final dl = (asset['browser_download_url'] ?? '').toString();
             if (dl.toLowerCase().endsWith('.apk')) {
               apkUrl = dl;
+              assetDigest = RegExp(r'^sha256:([a-fA-F0-9]{64})$')
+                  .firstMatch(asset['digest']?.toString() ?? '')?.group(1);
               fileSizeBytes = (asset['size'] as num?)?.toInt() ?? 0;
               break;
             }
@@ -407,7 +473,7 @@ class UpdateService extends ChangeNotifier {
 
       final shaMatch = RegExp(r'\b([a-f0-9]{64})\b', caseSensitive: false)
           .firstMatch(body);
-      final sha = shaMatch?.group(1)?.toLowerCase() ?? '';
+      final sha = assetDigest ?? shaMatch?.group(1)?.toLowerCase() ?? '';
 
       return AppReleaseInfo(
         versionName: versionName,

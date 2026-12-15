@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_Independent_Work-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.3.0-10B981?style=for-the-badge" alt="v1.3.0" />
+  <img src="https://img.shields.io/badge/Release-v1.3.1-10B981?style=for-the-badge" alt="v1.3.1" />
   <img src="https://img.shields.io/badge/Price-Free_Forever-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.3.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
+**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.3.1`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,7 +62,7 @@
 
 ---
 
-## ⚙️ Detailed Feature Specifications (`v1.3.0`)
+## ⚙️ Detailed Feature Specifications (`v1.3.1`)
 
 ### 1. 🪪 3D Liquid Glass Wallet & 60+ Brand Presets
 - **Three Switchable Views**: **3D Spiral Deck**, **Flat Cards**, and **Compact List**, paired with tactile press feedback.
@@ -80,11 +80,10 @@
 - **Live Next-Charge Timer**: Real-time `Xd HH:MM:SS` countdown with cycle progress bar.
 - **Month & Annual Heatmap Views**: Inspect monthly charge density across all 12 months, plus per-subscription YTD total and months subscribed.
 
-### 4. 📉 Price Watch 2.0: 18 Services × All 26 Countries
-- **18 Monitored Global Services**: Covers ChatGPT (Plus / Go / Business), Claude Pro/Max, Spotify (24 regions live), Apple Music (21 regions live), Netflix 4K (25 regions live), iCloud+ 200GB (24 regions live), YouTube Premium, Disney+, Google AI Pro, Microsoft 365, Cursor, GitHub Copilot, Obsidian, 1Password, Notion, and Dropbox.
-- **26-Country Filter, Family Per-Seat AA & Per-Region History Curves**: Browse all 26 supported countries in one horizontal filter bar, toggle **Individual vs. Family per-seat AA**, switch between **Native vs. Primary Currency** charts, and inspect per-country historical price curves and date lookups.
-- **Sharded Cloudflare Worker + KV Snapshots**: Scrapes official web pages across 3 subrequest-safe batches and archives per-region historical snapshots cleanly.
-- **All 26 Official FX Rates**: Compare `All / Common / Low-Price` regions converted into your primary currency with `% Saved` and cheapest-region badges.
+### 4. 📉 Price Watch 2.1: Primary CF Official Scraping + 10-Site Waterfall Pool
+- **18 Monitored Global Services**: Covers ChatGPT (Plus / Go / Business), Claude Pro/Max, Spotify, Apple Music, Netflix 4K, iCloud+, YouTube Premium, Disney+, Google AI Pro, Microsoft 365, Cursor, GitHub Copilot, Obsidian, 1Password, Notion, and Dropbox.
+- **10-Site Waterfall Failover Pool**: Keeps direct official scraping primary while backfilling missing regions from at most ONE active auxiliary tracker per service across a 10-site failover pool (`AI Price`, `Geopriced`, `Subscription Land`, `Subpricing`, `Evendeals`, `Converterhub`, `Subsaver`, `Global App Store Price Index`, `PlanTrack`, `YouFundCEO`), paired with a single compact bottom attribution line.
+- **Clean ISO Currency Formatting**: Exotic/low-price currencies render uniformly as `TRY 899`, `PHP 1,450`, `INR 2,099` (integer zero-trimming) alongside `Live · Ref` counts, Individual/Family AA toggle, and per-region curves.
 
 ### 5. 🌍 26 Official Live FX Rates
 - Powered by **European Central Bank (`Frankfurter`)** + **`Open ER-API`** dual authoritative feeds (`Cloudflare Worker` primary + `subly.abits.top` fallback), covering **11 major currencies + 15 low-price currencies** with timestamped sync status, offline defaults, and manual override support.
@@ -102,21 +101,22 @@
 
 ### 8. 💳 Prepaid Wallets, Local Reminders & Trilingual UI
 - **Multi-Prepaid Wallets**: Manage gift cards and virtual cards with custom leather/glass covers and automatic balance deductions.
-- **Renewal-Day Android Dynamic Island & Local Alerts**: Native `AlarmManager` + Android 16 Promoted Ongoing (`Live Updates`) renders a **Dynamic Island multi-app capsule showing every due subscription's icon on renewal day**, scaling icon sizes proportionally when multiple renewals land on the same day (with a 1-tap preview in Settings); also removes stray empty `()` from launcher widget labels.
-- **Data-Safe Upgrade Protection & Trilingual UI**: Guards local SQLite user data against accidental overwrite across upgrades and writes automatic safety snapshots prior to in-app APK updates; full `简体中文` / `繁體中文` / `English` UI, streamed in-app updates with SHA-256 verification, and portable JSON backup.
+- **True Top-Center Dynamic Island Overlay & Clean Alerts**: Renders an optional `WindowManager` top-center pure-black Dynamic Island pill on renewal day showing every due app icon scaled smoothly (tap to expand into a sleek dark Liquid Glass card), alongside clean native notifications (no dark box bitmaps) and fixed launcher widget labels.
+- **Fast Domestic Updates (Split ABI + 4-Thread Range + Auto APK Cleanup)**: Automatically selects the `21.44 MB` `arm64-v8a` slim APK, races 4 mirrors, downloads via 4-thread HTTP `Range` chunks with SHA-256 verification, and cleans old downloaded APKs automatically on startup.
 
 ---
 
-## 📦 Download & Verification (`v1.3.0`)
+## 📦 Download & Verification (`v1.3.1`)
 
-- **Direct CDN Download (`v1.3.0`)**: [`Subly-v1.3.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.0.apk)
+- **Recommended Slim (`arm64-v8a`, 64% smaller)**: [`Subly-v1.3.1-arm64.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1-arm64.apk) (`21.44 MB` / `22,482,209 bytes`)
+- **Universal APK (All ABIs)**: [`Subly-v1.3.1.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1.apk) (`59.54 MB` / `62,433,631 bytes`)
 - **GitHub Releases**: [`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **Official Website**: [`https://subly.abits.top/`](https://subly.abits.top/)
-- **APK Size**: `59.53 MB` (`62,417,207 bytes`)
 - **Minimum Android**: Android 7.0+ (`API 24+`)
-- **SHA-256 Checksum**:
+- **SHA-256 Checksums**:
   ```text
-  209a075f57c05be9edf9e6f6aa9aeec76baebb0998d7115f9b64c77d09f464e9
+  arm64-v8a : c653fab979fba693e73b3a169ef56614c82f9e9f36a0b1ea616a80b130295075
+  universal : bf954bc16c2c24bd49bc6b9bdfe4d8b62e6c7e20cce2cc86e01989c6f920d3b6
   ```
 
 > Note: Signed with the Android Debug key; please verify the SHA-256 digest above prior to installation.

@@ -20,8 +20,7 @@ import android.os.Bundle
 import org.json.JSONArray
 import java.io.File
 import java.io.FileOutputStream
-import kotlin.math.ceil
-import kotlin.math.min
+import android.provider.Settings
 
 data class DueAppEntry(
     val iconKey: String,
@@ -35,7 +34,6 @@ object LiveIslandNotificationHelper {
     const val CHANNEL_NAME = "续费灵动胶囊 · 实时提醒"
     const val CHANNEL_DESC = "续费当天在灵动岛或实时胶囊同屏显示所有待续费应用"
     const val LIVE_ISLAND_NOTIF_ID = 8800
-    const val ACTION_DISMISS_LIVE_ISLAND = "com.cardnest.cardnest.ACTION_DISMISS_LIVE_ISLAND"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -104,7 +102,7 @@ object LiveIslandNotificationHelper {
         return out
     }
 
-    private fun loadOrFallbackIcon(context: Context, app: DueAppEntry, sizePx: Int): Bitmap {
+    internal fun loadOrFallbackIcon(context: Context, app: DueAppEntry, sizePx: Int): Bitmap {
         val safeKey = app.iconKey.replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
         val file = File(iconsDir(context), "$safeKey.png")
         val cornerRadius = sizePx * 0.28f
@@ -143,220 +141,17 @@ object LiveIslandNotificationHelper {
         return bmp
     }
 
-    private fun buildCompactIconGrid(context: Context, apps: List<DueAppEntry>, sizePx: Int = 144): Bitmap {
-        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#14161D")
-            style = Paint.Style.FILL
+    private fun buildCompactIconGrid(context: Context, apps: List<DueAppEntry>): Bitmap {
+        if (apps.size == 1) return loadOrFallbackIcon(context, apps.first(), 144)
+        val bitmap = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        apps.take(4).forEachIndexed { index, app ->
+            val x = if (apps.size == 3 && index == 2) 38f else (index % 2) * 76f
+            val y = if (apps.size == 2) 38f else (index / 2) * 76f
+            canvas.drawBitmap(loadOrFallbackIcon(context, app, 68), x, y, null)
         }
-        canvas.drawRoundRect(
-            RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()),
-            sizePx * 0.24f,
-            sizePx * 0.24f,
-            bgPaint
-        )
-
-        if (apps.isEmpty()) return bmp
-
-        val n = apps.size
-        val (cols, iconSize, gap) = when {
-            n == 1 -> Triple(1, 116, 0)
-            n == 2 -> Triple(2, 58, 8)
-            n in 3..4 -> Triple(2, 56, 6)
-            n in 5..6 -> Triple(3, 38, 5)
-            n in 7..9 -> Triple(3, 38, 4)
-            else -> Triple(4, 29, 3)
-        }
-        val visible = if (n > 16) apps.take(15) else apps.take(16)
-        val rows = ceil(visible.size.toDouble() / cols).toInt().coerceAtLeast(1)
-        val totalH = rows * iconSize + (rows - 1) * gap
-        val startY = (sizePx - totalH) / 2f
-
-        for (r in 0 until rows) {
-            val rowStart = r * cols
-            val rowEnd = min(rowStart + cols, visible.size)
-            val rowCount = rowEnd - rowStart
-            val rowW = rowCount * iconSize + (rowCount - 1) * gap
-            val startX = (sizePx - rowW) / 2f
-            val y = startY + r * (iconSize + gap)
-
-            for (c in 0 until rowCount) {
-                val idx = rowStart + c
-                val x = startX + c * (iconSize + gap)
-                val iconBmp = loadOrFallbackIcon(context, visible[idx], iconSize)
-                canvas.drawBitmap(iconBmp, x, y, null)
-                iconBmp.recycle()
-            }
-        }
-
-        if (n > 16) {
-            // Draw "+N" badge in the 16th slot
-            val slotX = (sizePx - (4 * iconSize + 3 * gap)) / 2f + 3 * (iconSize + gap)
-            val slotY = startY + 3 * (iconSize + gap)
-            val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#2E3342")
-            }
-            canvas.drawRoundRect(
-                RectF(slotX, slotY, slotX + iconSize, slotY + iconSize),
-                iconSize * 0.28f,
-                iconSize * 0.28f,
-                badgePaint
-            )
-            val txtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = iconSize * 0.42f
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            val fm = txtPaint.fontMetrics
-            canvas.drawText(
-                "+${n - 15}",
-                slotX + iconSize / 2f,
-                slotY + iconSize / 2f - (fm.ascent + fm.descent) / 2f,
-                txtPaint
-            )
-        }
-        return bmp
+        return bitmap
     }
-
-    private fun buildExpandedIslandBitmap(
-        context: Context,
-        apps: List<DueAppEntry>,
-        totalText: String,
-        widthPx: Int = 960,
-        heightPx: Int = 300
-    ): Bitmap {
-        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-
-        val cardRect = RectF(8f, 8f, widthPx - 8f, heightPx - 8f)
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#12141A")
-            style = Paint.Style.FILL
-        }
-        canvas.drawRoundRect(cardRect, 48f, 48f, bgPaint)
-
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#2A2E3B")
-            style = Paint.Style.STROKE
-            strokeWidth = 2.5f
-        }
-        canvas.drawRoundRect(cardRect, 48f, 48f, strokePaint)
-
-        // Header bar inside pill
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#34C759")
-        }
-        canvas.drawCircle(52f, 56f, 8f, dotPaint)
-
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E5E7EB")
-            textSize = 28f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText("今日待续费 · ${apps.size} 项应用", 74f, 66f, headerPaint)
-
-        if (totalText.isNotBlank()) {
-            val totalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#FFFFFF")
-                textSize = 27f
-                textAlign = Paint.Align.RIGHT
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            val pillW = totalPaint.measureText(totalText) + 40f
-            val pillRect = RectF(widthPx - 40f - pillW, 30f, widthPx - 40f, 78f)
-            val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.parseColor("#232836")
-            }
-            canvas.drawRoundRect(pillRect, 22f, 22f, pillBg)
-            canvas.drawText(totalText, widthPx - 60f, 64f, totalPaint)
-        }
-
-        if (apps.isEmpty()) return bmp
-
-        // Dock area: y = 94 .. 278 (height ~ 184)
-        val dockApps = apps.take(24)
-        val n = dockApps.size
-        val (cols, iconSize, hGap, vGap, showLabel) = when {
-            n == 1 -> Tuple5(1, 96, 20, 0, true)
-            n in 2..3 -> Tuple5(n, 82, 46, 0, true)
-            n in 4..5 -> Tuple5(n, 68, 30, 0, true)
-            n in 6..8 -> Tuple5(n, 56, 20, 0, true)
-            n in 9..12 -> Tuple5(6, 48, 22, 18, false)
-            else -> Tuple5(8, 38, 16, 14, false)
-        }
-
-        val rows = ceil(dockApps.size.toDouble() / cols).toInt().coerceAtLeast(1)
-        val labelExtra = if (showLabel) 28 else 0
-        val rowUnitH = iconSize + labelExtra
-        val totalGridH = rows * rowUnitH + (rows - 1) * vGap
-        val dockTop = 94f + ((heightPx - 20f - 94f) - totalGridH) / 2f
-
-        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#A1A8B8")
-            textSize = if (n <= 5) 20f else 17f
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        }
-
-        for (r in 0 until rows) {
-            val rowStart = r * cols
-            val rowEnd = min(rowStart + cols, dockApps.size)
-            val rowCount = rowEnd - rowStart
-            val slotW = if (n == 1) 360 else (iconSize + hGap)
-            val rowW = if (n == 1) iconSize else (rowCount * iconSize + (rowCount - 1) * hGap)
-            val startX = if (n == 1) 120f else (widthPx - rowW) / 2f
-            val y = dockTop + r * (rowUnitH + vGap)
-
-            for (c in 0 until rowCount) {
-                val app = dockApps[rowStart + c]
-                val x = if (n == 1) startX else startX + c * slotW
-                val iconBmp = loadOrFallbackIcon(context, app, iconSize)
-                canvas.drawBitmap(iconBmp, x, y, null)
-                iconBmp.recycle()
-
-                if (n == 1) {
-                    val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = Color.WHITE
-                        textSize = 32f
-                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    }
-                    val pricePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = Color.parseColor("#34C759")
-                        textSize = 26f
-                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    }
-                    canvas.drawText(app.name, x + iconSize + 28f, y + 40f, titlePaint)
-                    if (app.priceText.isNotBlank()) {
-                        canvas.drawText(app.priceText, x + iconSize + 28f, y + 80f, pricePaint)
-                    }
-                } else if (showLabel) {
-                    val maxChars = if (n <= 4) 10 else 6
-                    val shortName = if (app.name.length > maxChars) {
-                        app.name.take(maxChars - 1) + "…"
-                    } else {
-                        app.name
-                    }
-                    canvas.drawText(
-                        shortName,
-                        x + iconSize / 2f,
-                        y + iconSize + 24f,
-                        labelPaint
-                    )
-                }
-            }
-        }
-        return bmp
-    }
-
-    private data class Tuple5<A, B, C, D, E>(
-        val first: A,
-        val second: B,
-        val third: C,
-        val fourth: D,
-        val fifth: E
-    )
 
     fun showLiveIsland(
         context: Context,
@@ -381,7 +176,7 @@ object LiveIslandNotificationHelper {
         )
 
         val dismissIntent = Intent(context, RenewalAlarmReceiver::class.java).apply {
-            action = ACTION_DISMISS_LIVE_ISLAND
+            action = RenewalAlarmReceiver.ACTION_DISMISS_LIVE_ISLAND
         }
         val dismissPi = PendingIntent.getBroadcast(
             context,
@@ -391,7 +186,12 @@ object LiveIslandNotificationHelper {
         )
 
         val compactBitmap = buildCompactIconGrid(context, apps)
-        val expandedBitmap = buildExpandedIslandBitmap(context, apps, totalText)
+        val details = apps.joinToString("\n") { "${it.name}   ${it.priceText}" }
+        if (Settings.canDrawOverlays(context)) {
+            DynamicIslandOverlayController.show(context, apps, totalText)
+        } else {
+            DynamicIslandOverlayController.dismiss(context)
+        }
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(context, CHANNEL_ID)
@@ -415,12 +215,8 @@ object LiveIslandNotificationHelper {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(contentIntent)
             .addExtras(liveExtras)
-            .setStyle(
-                Notification.BigPictureStyle()
-                    .bigPicture(expandedBitmap)
-                    .bigLargeIcon(null as Bitmap?)
-                    .setSummaryText(body)
-            )
+            .setStyle(Notification.BigTextStyle().bigText(details.ifBlank { body }))
+            .setDeleteIntent(dismissPi)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val dismissIcon = android.graphics.drawable.Icon.createWithResource(
@@ -428,24 +224,30 @@ object LiveIslandNotificationHelper {
                 R.mipmap.ic_launcher
             )
             builder.addAction(
-                Notification.Action.Builder(dismissIcon, "关闭胶囊", dismissPi).build()
+                Notification.Action.Builder(dismissIcon, "关闭", dismissPi).build()
             )
         }
 
         if (shortChipText.isNotBlank()) {
             runCatching {
                 builder.javaClass
-                    .getMethod("setShortCriticalText", CharSequence::class.java)
+                    .methods.first { it.name == "setShortCriticalText" &&
+                        it.parameterTypes.singleOrNull()?.isAssignableFrom(String::class.java) == true }
                     .invoke(builder, shortChipText)
             }
         }
 
         val notification = builder.build()
-        nm.notify(LIVE_ISLAND_NOTIF_ID, notification)
+        try {
+            nm.notify(LIVE_ISLAND_NOTIF_ID, notification)
+        } catch (_: SecurityException) {
+            // Overlay and notification permission are independent.
+        }
     }
 
     fun cancelLiveIsland(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        DynamicIslandOverlayController.dismiss(context)
         nm.cancel(LIVE_ISLAND_NOTIF_ID)
     }
 }

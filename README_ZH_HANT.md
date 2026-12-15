@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_原創獨立開發-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.3.0-10B981?style=for-the-badge" alt="v1.3.0" />
+  <img src="https://img.shields.io/badge/Release-v1.3.1-10B981?style=for-the-badge" alt="v1.3.1" />
   <img src="https://img.shields.io/badge/Price-¥0_永久免費-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.3.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
+**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.3.1`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,7 +62,7 @@
 
 ---
 
-## ⚙️ 具體功能清單（v1.3.0）
+## ⚙️ 具體功能清單（v1.3.1）
 
 ### 1. 🪪 3D 液態玻璃卡包與 60+ 服務範本
 - **三種檢視自由切換**：支援 **3D 螺旋卡包**、**完整平鋪**、**緊湊列表檢視**，伴隨跟手觸壓縮放與細膩震動回饋。
@@ -80,11 +80,10 @@
 - **即時倒數卡片**：下一筆扣費倒數精確到秒（`天 時:分:秒`），配合週期進度條直覺掌握距下次扣款的時間比例。
 - **月曆 / 年曆雙檢視**：年曆熱力圖一覽全年 12 個月帳單分佈；點選特定日期可查看當期金額、今年累計實付及首次訂閱至今的連續時長。
 
-### 4. 📉 價格監控 2.0：18 款服務 × 全量 26 國同屏比價
-- **18 款全球熱門服務監控**：涵蓋 ChatGPT（Plus / Go / Business）、Claude Pro/Max、Spotify（24 國實抓）、Apple Music（21 國實抓）、Netflix 4K（25 國實抓）、iCloud+ 200GB（24 國實抓）、YouTube Premium、Disney+、Google AI Pro、Microsoft 365、Cursor、GitHub Copilot、Obsidian、1Password、Notion、Dropbox。
-- **全量 26 國篩選、家庭人均與分地區走勢**：支援 26 國快捷篩選列、**個人版 / 家庭組人均 AA** 一鍵切換、**原幣 / 折合主幣雙視角**圖表，並可依國家獨立切換歷史曲線與查詢任意歷史日期。
-- **Cloudflare Worker 分片抓取 + KV 每日快照**：透過分片定時採集與 KV 分地區歷史歸檔，拖動折線圖或開啟 **「歷史查價」** 日期選擇器即可追溯任意日期報價。
-- **全量 26 國官方匯率聯動比價**：支援切換 `全部 / 常用區 / 低價區`，自動折算為主幣種並標記「最低價」與省錢比例。
+### 4. 📉 價格監控 2.1：CF 官網直抓為主 + 10 站容災補全
+- **18 款全球熱門服務監控**：涵蓋 ChatGPT（Plus / Go / Business）、Claude Pro/Max、Spotify、Apple Music、Netflix 4K、iCloud+、YouTube Premium、Disney+、Google AI Pro、Microsoft 365、Cursor、GitHub Copilot、Obsidian、1Password、Notion、Dropbox。
+- **CF Worker 官網直抓為主 + 10 站容災單源切換**：內建 10 個第三方價格監測池，每個服務依容災優先順序僅啟用 1 個有效輔助源補全官網直抓盲區，底部精簡單行標註來源。
+- **優雅 ISO 貨幣排版、26 國篩選與分地區走勢**：低價區貨幣改為 `TRY 899` / `PHP 1,450` / `INR 2,099` 對齊排版（自動去除整數 `.00`），支援 `實抓 · 參考` 計數與家庭人均 AA 切換。
 
 ### 5. 🌍 26 國官方即時匯率引擎
 - 接入 **歐洲央行 ECB (Frankfurter)** 與 **Open ER-API** 雙重權威來源（經 `Cloudflare Worker` 主源 + `subly.abits.top` 備源），支援 **11 個常用貨幣 + 15 個低價區貨幣**共 **26 種貨幣**自動聯網校準，並提供離線保底匯率與自訂微調視窗。
@@ -102,21 +101,22 @@
 
 ### 8. 💳 多預存錢包、本地鬧鐘提醒與全量三語
 - **多預存錢包**：管理禮品卡、外幣虛擬卡及各類儲值帳戶，支援多套精選錢包封面皮膚，關聯訂閱扣款時自動更新可用餘額。
-- **原生續費靈動島膠囊 & 本地精準提醒**：透過 Kotlin `AlarmManager` 與 Android 16 Promoted Ongoing (`Live Updates`) 於 **續費當天將同一天全部待續費應用圖示同屏渲染至靈動島/即時膠囊**（多款應用自動等比縮小排布，設定頁可一鍵預覽）；並徹底修復部分啟動器桌面小工具名稱結尾多出空括號 `()` 的顯示問題。
-- **防覆蓋資料安全保護 + 簡/繁/En 三語**：每次更新覆蓋安裝與初始化都會保護現有 SQLite 資料不被範例覆蓋，並於更新前自動產生安全備份快照；內建 App 內自動更新推送（進度條 + SHA-256 校驗安裝）與 `.json` 備份匯出匯入。
+- **原生頂部懸浮靈動島膠囊 & 清爽通知提醒**：支援在續費當天彈出貼合頂部挖孔的純黑懸浮靈動島膠囊（所有待續費應用圖示自適應縮小排布，點擊平滑展開液態玻璃卡片），配合清爽原生通知樣式。
+- **國內極速更新（arm64 瘦身 + 4 執行緒斷點續傳 + 自動刪包）**：依 CPU 架構自動拉取 `21.44 MB` 的 `arm64-v8a` 輕量包，支援 4 路鏡像測速擇優、4 執行緒斷點續傳、SHA-256 校驗與重啟自動清理舊安裝包快取。
 
 ---
 
-## 📦 下載與校驗（v1.3.0）
+## 📦 下載與校驗（v1.3.1）
 
-- **CDN 直鏈高速下載（v1.3.0）**：[`Subly-v1.3.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.0.apk)
+- **輕量版推薦（arm64-v8a，體積減少 64%）**：[`Subly-v1.3.1-arm64.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1-arm64.apk)（`21.44 MB` / `22,482,209` 位元組）
+- **全架構通用版（Universal）**：[`Subly-v1.3.1.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1.apk)（`59.54 MB` / `62,433,631` 位元組）
 - **GitHub Releases 下載**：[`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **官方網站直下**：[`https://subly.abits.top/`](https://subly.abits.top/)
-- **安裝包大小**：`59.53 MB`（`62,417,207` 位元組）
 - **適用系統**：Android 7.0+（API 24+）
 - **SHA-256 校驗碼**：
   ```text
-  209a075f57c05be9edf9e6f6aa9aeec76baebb0998d7115f9b64c77d09f464e9
+  arm64-v8a : c653fab979fba693e73b3a169ef56614c82f9e9f36a0b1ea616a80b130295075
+  universal : bf954bc16c2c24bd49bc6b9bdfe4d8b62e6c7e20cce2cc86e01989c6f920d3b6
   ```
 
 > 提示：目前 APK 使用 Android Debug 憑證簽章，安裝前請核對上方 SHA-256 校驗碼。

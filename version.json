@@ -1,0 +1,36 @@
+{
+  "versionName": "1.3.1",
+  "versionCode": 7,
+  "apkUrl": "https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1.apk",
+  "fallbackUrl": "https://github.com/zzw8/Subly/releases/tag/v1.3.1",
+  "sha256": "bf954bc16c2c24bd49bc6b9bdfe4d8b62e6c7e20cce2cc86e01989c6f920d3b6",
+  "fileSizeBytes": 62433631,
+  "publishedAt": "2026-12-15T21:25:00+08:00",
+  "abiApks": {
+    "arm64-v8a": {
+      "urls": [
+        "https://ghfast.top/https://github.com/zzw8/Subly/releases/download/v1.3.1/Subly-v1.3.1-arm64.apk",
+        "https://gh-proxy.com/https://github.com/zzw8/Subly/releases/download/v1.3.1/Subly-v1.3.1-arm64.apk",
+        "https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1-arm64.apk",
+        "https://github.com/zzw8/Subly/releases/download/v1.3.1/Subly-v1.3.1-arm64.apk"
+      ],
+      "sha256": "c653fab979fba693e73b3a169ef56614c82f9e9f36a0b1ea616a80b130295075",
+      "fileSizeBytes": 22482209
+    },
+    "universal": {
+      "urls": [
+        "https://ghfast.top/https://github.com/zzw8/Subly/releases/download/v1.3.1/Subly-v1.3.1.apk",
+        "https://gh-proxy.com/https://github.com/zzw8/Subly/releases/download/v1.3.1/Subly-v1.3.1.apk",
+        "https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1.apk",
+        "https://github.com/zzw8/Subly/releases/download/v1.3.1/Subly-v1.3.1.apk"
+      ],
+      "sha256": "bf954bc16c2c24bd49bc6b9bdfe4d8b62e6c7e20cce2cc86e01989c6f920d3b6",
+      "fileSizeBytes": 62433631
+    }
+  },
+  "changelog": {
+    "zhHans": "1. 国内更新大幅提速：新增 arm64-v8a 瘦身包（仅 21.44 MB）、4 路镜像测速择优与 4 线程断点续传，更新完成重启自动清除旧安装包\n2. 价格监控多源容灾补全：CF Worker 官网直抓为主 + 10 站比价容灾池单源补全，实抓大幅提升；低价区币种改为干净的 ISO 排版（TRY 899 / PHP 1,450）\n3. 灵动岛胶囊彻底重构：新增真正贴合顶部挖孔的悬浮灵动岛胶囊（点按展开液态玻璃详情卡片）与清爽原生通知样式，移除丑陋黑底截图\n4. 顶部状态升级为直观的「实抓 · 参考」计数，页面底部精简为一行浅灰来源标注",
+    "zhHant": "1. 國內更新大幅提速：新增 arm64-v8a 瘦身包（僅 21.44 MB）、4 路鏡像測速擇優與 4 執行緒斷點續傳，更新完成重啟自動清除舊安裝包\n2. 價格監控多源容災補全：CF Worker 官網直抓為主 + 10 站比價容災池單源補全，實抓大幅提升；低價區幣種改為簡潔 ISO 排版（TRY 899 / PHP 1,450）\n3. 靈動島膠囊徹底重構：新增真正貼合頂部挖孔的懸浮靈動島膠囊（點擊展開液態玻璃詳情卡片）與清爽原生通知樣式\n4. 頂部狀態升級為直覺的「實抓 · 參考」計數，頁面底部精簡為單行淺灰來源標註",
+    "en": "1. Fast Domestic Updates: Added slim arm64-v8a APK (21.44 MB), multi-mirror latency racing, 4-thread Range downloads, and automatic cleanup of old cached APKs\n2. Multi-Source Price Engine: Primary CF Worker official scraping + 10-site waterfall auxiliary failover pool; clean ISO currency formatting (TRY 899, PHP 1,450)\n3. Redesigned Dynamic Island: True top-center status-bar overlay capsule (expands smoothly into a Liquid Glass card) + clean native notification styling\n4. Clear Live/Ref status pill and minimal single-line source attribution footer"
+  }
+}

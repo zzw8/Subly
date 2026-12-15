@@ -43,117 +43,117 @@ class CurrencyService {
     // Common Regions (11)
     CurrencyInfo(code: 'CNY', symbol: '¥', name: '人民币', rateToCny: 1.0),
     CurrencyInfo(code: 'USD', symbol: r'$', name: '美元', rateToCny: 7.12),
-    CurrencyInfo(code: 'HKD', symbol: r'HK$', name: '港币', rateToCny: 0.915),
-    CurrencyInfo(code: 'JPY', symbol: 'JP¥', name: '日元', rateToCny: 0.047),
+    CurrencyInfo(code: 'HKD', symbol: r'HK$ ', name: '港币', rateToCny: 0.915),
+    CurrencyInfo(code: 'JPY', symbol: 'JPY ', name: '日元', rateToCny: 0.047),
     CurrencyInfo(code: 'EUR', symbol: '€', name: '欧元', rateToCny: 7.72),
     CurrencyInfo(code: 'GBP', symbol: '£', name: '英镑', rateToCny: 9.05),
-    CurrencyInfo(code: 'TWD', symbol: r'NT$', name: '新台币', rateToCny: 0.22),
-    CurrencyInfo(code: 'KRW', symbol: '₩', name: '韩元', rateToCny: 0.0052),
-    CurrencyInfo(code: 'SGD', symbol: r'S$', name: '新加坡元', rateToCny: 5.32),
-    CurrencyInfo(code: 'CAD', symbol: r'C$', name: '加元', rateToCny: 5.10),
-    CurrencyInfo(code: 'AUD', symbol: r'A$', name: '澳元', rateToCny: 4.68),
+    CurrencyInfo(code: 'TWD', symbol: r'NT$ ', name: '新台币', rateToCny: 0.22),
+    CurrencyInfo(code: 'KRW', symbol: 'KRW ', name: '韩元', rateToCny: 0.0052),
+    CurrencyInfo(code: 'SGD', symbol: r'S$ ', name: '新加坡元', rateToCny: 5.32),
+    CurrencyInfo(code: 'CAD', symbol: r'C$ ', name: '加元', rateToCny: 5.10),
+    CurrencyInfo(code: 'AUD', symbol: r'A$ ', name: '澳元', rateToCny: 4.68),
     // Low-Price Subscription Regions (7)
     CurrencyInfo(
       code: 'TRY',
-      symbol: '₺',
+      symbol: 'TRY ',
       name: '土耳其里拉',
       rateToCny: 0.1305,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'NGN',
-      symbol: '₦',
+      symbol: 'NGN ',
       name: '尼日利亚奈拉',
       rateToCny: 0.0049,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'INR',
-      symbol: '₹',
+      symbol: 'INR ',
       name: '印度卢比',
       rateToCny: 0.0835,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'ARS',
-      symbol: r'AR$',
+      symbol: 'ARS ',
       name: '阿根廷比索',
       rateToCny: 0.0068,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'UAH',
-      symbol: '₴',
+      symbol: 'UAH ',
       name: '乌克兰格里夫纳',
       rateToCny: 0.172,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'BRL',
-      symbol: r'R$',
+      symbol: 'BRL ',
       name: '巴西雷亚尔',
       rateToCny: 1.21,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'PKR',
-      symbol: 'Rs',
+      symbol: 'PKR ',
       name: '巴基斯坦卢比',
       rateToCny: 0.0255,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'PHP',
-      symbol: '₱',
+      symbol: 'PHP ',
       name: '菲律宾比索',
       rateToCny: 0.123,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'EGP',
-      symbol: 'E£',
+      symbol: 'EGP ',
       name: '埃及镑',
       rateToCny: 0.145,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'IDR',
-      symbol: 'Rp',
+      symbol: 'IDR ',
       name: '印尼盾',
       rateToCny: 0.00044,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'MYR',
-      symbol: 'RM',
+      symbol: 'MYR ',
       name: '马来西亚林吉特',
       rateToCny: 1.61,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'THB',
-      symbol: '฿',
+      symbol: 'THB ',
       name: '泰铢',
       rateToCny: 0.208,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'VND',
-      symbol: '₫',
+      symbol: 'VND ',
       name: '越南盾',
       rateToCny: 0.00028,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'ZAR',
-      symbol: 'R',
+      symbol: 'ZAR ',
       name: '南非兰特',
       rateToCny: 0.395,
       isLowPriceRegion: true,
     ),
     CurrencyInfo(
       code: 'COP',
-      symbol: r'COL$',
+      symbol: 'COP ',
       name: '哥伦比亚比索',
       rateToCny: 0.00172,
       isLowPriceRegion: true,
@@ -192,12 +192,16 @@ class CurrencyService {
     String currency, {
     bool masked = false,
     int decimals = 2,
+    bool trimZeroDecimals = false,
   }) {
     final sym = symbolFor(currency);
     if (masked) {
       return '$sym••••';
     }
-    final formatted = _formatNumberWithCommas(amount, decimals);
+    final formatted = _formatNumberWithCommas(
+      amount,
+      trimZeroDecimals && amount % 1 == 0 ? 0 : decimals,
+    );
     return '$sym$formatted';
   }
 

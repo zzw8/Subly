@@ -22,9 +22,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.cardnest.cardnest/notifications"
@@ -32,6 +30,13 @@ class MainActivity : FlutterActivity() {
     private val backupChannelName = "com.cardnest.cardnest/backup"
     private val updaterChannelName = "com.cardnest.cardnest/updater"
     private val mediaChannelName = "com.cardnest.cardnest/media"
+    companion object {
+        // Serialize cache cleanup and downloads even across activity recreation.
+        private val updateWorker = Executors.newSingleThreadExecutor()
+    }
+
+    private val overlayRequestCode = 1002
+    private var pendingOverlay: MethodChannel.Result? = null
     private val permissionRequestCode = 1001
     private val createBackupRequestCode = 2001
     private val openBackupRequestCode = 2002
@@ -44,6 +49,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        updateWorker.execute { cleanupStaleUpdateApks() }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
         }
@@ -68,6 +74,21 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "canDrawOverlays" -> result.success(canShowOverlay())
+                    "requestOverlayPermission" -> {
+                        if (canShowOverlay() || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || pendingOverlay != null) {
+                            result.success(canShowOverlay())
+                        } else {
+                            pendingOverlay = result
+                            try {
+                                startActivityForResult(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName")), overlayRequestCode)
+                            } catch (_: Exception) {
+                                pendingOverlay = null
+                                result.success(false)
+                            }
+                        }
+                    }
                     "requestPermission" -> handleRequestPermission(result)
                     "showNow" -> {
                         val id = (call.argument<Number>("id") ?: 9999).toInt()
@@ -179,6 +200,11 @@ class MainActivity : FlutterActivity() {
         updaterChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, updaterChannelName)
         updaterChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
+                "getSupportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
+                "cleanupApks" -> updateWorker.execute {
+                    cleanupStaleUpdateApks()
+                    runOnUiThread { result.success(true) }
+                }
                 "getAppVersion" -> {
                     try {
                         val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -198,12 +224,12 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(
                             mapOf(
-                                "versionName" to (pkgInfo.versionName ?: "1.3.0"),
+                                "versionName" to (pkgInfo.versionName ?: "1.3.1"),
                                 "versionCode" to code
                             )
                         )
                     } catch (e: Exception) {
-                        result.success(mapOf("versionName" to "1.3.0", "versionCode" to 6))
+                        result.success(mapOf("versionName" to "1.3.1", "versionCode" to 7))
                     }
                 }
                 "openUrl" -> {
@@ -223,13 +249,16 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "downloadAndInstallApk" -> {
-                    val url = call.argument<String>("url")
-                    val sha256 = call.argument<String>("sha256")
-                    val fileName = call.argument<String>("fileName") ?: "Subly-update.apk"
-                    if (url.isNullOrBlank()) {
-                        result.error("INVALID_URL", "Missing APK URL", null)
+                    val urls = (call.argument<List<String>>("urls").orEmpty() +
+                        listOfNotNull(call.argument<String>("url")))
+                        .map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                    val sha256 = call.argument<String>("sha256").orEmpty().trim()
+                    val size = call.argument<Number>("fileSizeBytes")?.toLong() ?: 0L
+                    val name = call.argument<String>("fileName") ?: "Subly-update.apk"
+                    if (urls.isEmpty() || name != File(name).name || !name.endsWith(".apk")) {
+                        result.error("INVALID_URL", "Missing APK URL or invalid filename", null)
                     } else {
-                        downloadAndInstallApk(url, sha256, fileName, result)
+                        downloadAndInstallApk(urls, sha256, size, name, result)
                     }
                 }
                 "installLocalApk" -> {
@@ -283,6 +312,11 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == overlayRequestCode) {
+            pendingOverlay?.success(canShowOverlay())
+            pendingOverlay = null
+            return
+        }
         if (requestCode == createBackupRequestCode) {
             val cb = pendingBackupResult
             val content = pendingSaveContent
@@ -450,117 +484,58 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun openRedirectAwareConnection(rawUrl: String): HttpURLConnection {
-        var current = rawUrl
-        for (hop in 0 until 6) {
-            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = 15000
-                readTimeout = 30000
-                setRequestProperty("User-Agent", "Subly-Android/1.2")
+    private fun canShowOverlay() =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && Settings.canDrawOverlays(this)
+
+    @Suppress("DEPRECATION")
+    private fun cleanupStaleUpdateApks() {
+        fun code(info: android.content.pm.PackageInfo) =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+            else info.versionCode.toLong()
+
+        val installed = runCatching { code(packageManager.getPackageInfo(packageName, 0)) }.getOrNull()
+        File(cacheDir, "updates").listFiles()?.filter { it.isFile }?.forEach { file ->
+            if (file.extension.equals("part", true)) {
+                file.delete()
+            } else if (installed != null && file.extension.equals("apk", true)) {
+                val archive = runCatching {
+                    packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+                }.getOrNull()
+                if (archive != null && code(archive) <= installed) file.delete()
             }
-            val code = conn.responseCode
-            if (code in 300..399) {
-                val loc = conn.getHeaderField("Location")
-                conn.disconnect()
-                if (loc.isNullOrBlank()) throw Exception("Redirect missing Location ($code)")
-                current = URL(URL(current), loc).toString()
-                continue
-            }
-            return conn
         }
-        throw Exception("Too many redirects")
     }
 
     private fun downloadAndInstallApk(
-        url: String,
-        expectedSha256: String?,
+        urls: List<String>,
+        expectedSha256: String,
+        size: Long,
         fileName: String,
         result: MethodChannel.Result
     ) {
-        Thread {
+        updateWorker.execute {
             try {
-                val updateDir = File(cacheDir, "updates").apply { mkdirs() }
-                updateDir.listFiles()?.forEach { old ->
-                    if (old.name != fileName) old.delete()
-                }
-                val targetFile = File(updateDir, fileName)
-                val tempFile = File(updateDir, "$fileName.part")
-                if (tempFile.exists()) tempFile.delete()
-
-                val conn = openRedirectAwareConnection(url)
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    conn.disconnect()
+                val target = File(File(cacheDir, "updates").apply { mkdirs() }, fileName)
+                val downloader = ApkDownloader { received, total ->
+                    val percent = if (total > 0) (received * 100 / total).toInt().coerceIn(0, 100) else 0
                     runOnUiThread {
-                        result.error("HTTP_$code", "HTTP status $code", null)
-                    }
-                    return@Thread
-                }
-
-                val total = conn.contentLengthLong.coerceAtLeast(-1L)
-                val digest = MessageDigest.getInstance("SHA-256")
-                var downloaded = 0L
-                var lastEmit = 0L
-
-                conn.inputStream.use { input ->
-                    FileOutputStream(tempFile).use { output ->
-                        val buffer = ByteArray(16 * 1024)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            digest.update(buffer, 0, read)
-                            downloaded += read
-                            val now = System.currentTimeMillis()
-                            if (now - lastEmit >= 120L || (total > 0 && downloaded >= total)) {
-                                lastEmit = now
-                                val pct = if (total > 0) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else 0
-                                val rx = downloaded
-                                val tot = total
-                                runOnUiThread {
-                                    updaterChannel?.invokeMethod(
-                                        "onDownloadProgress",
-                                        mapOf("received" to rx, "total" to tot, "percent" to pct)
-                                    )
-                                }
-                            }
-                        }
-                        output.flush()
+                        updaterChannel?.invokeMethod("onDownloadProgress",
+                            mapOf("received" to received, "total" to total, "percent" to percent))
                     }
                 }
-                conn.disconnect()
-
-                val actualHex = digest.digest().joinToString("") { "%02x".format(it) }
-                val expected = expectedSha256?.trim()?.lowercase()
-                if (!expected.isNullOrEmpty() && actualHex != expected) {
-                    tempFile.delete()
-                    runOnUiThread {
-                        result.success(
-                            mapOf(
-                                "status" to "CHECKSUM_MISMATCH",
-                                "actual" to actualHex
-                            )
-                        )
-                    }
-                    return@Thread
-                }
-
-                if (targetFile.exists()) targetFile.delete()
-                if (!tempFile.renameTo(targetFile)) {
-                    tempFile.copyTo(targetFile, overwrite = true)
-                    tempFile.delete()
-                }
-
+                val verified = downloader.download(urls, target, expectedSha256, size)
                 runOnUiThread {
-                    result.success(installApkFile(targetFile))
+                    try {
+                        if (verified) result.success(installApkFile(target))
+                        else result.success(mapOf("status" to "CHECKSUM_MISMATCH"))
+                    } catch (e: Exception) {
+                        result.error("INSTALL_FAILED", e.message, null)
+                    }
                 }
             } catch (e: Exception) {
-                runOnUiThread {
-                    result.error("DOWNLOAD_FAILED", e.message ?: "Download failed", null)
-                }
+                runOnUiThread { result.error("DOWNLOAD_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     private fun installApkFile(apkFile: File): Map<String, Any> {

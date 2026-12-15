@@ -309,8 +309,36 @@ class SettingsScreen extends StatelessWidget {
                 )),
                 trailing: const Icon(CupertinoIcons.chevron_forward, size: 16),
                 onTap: () async {
-                  final ok = await NotificationService.instance
-                      .sendTestLiveIsland(
+                  final notifications = NotificationService.instance;
+                  if (notifications.supportsOverlaySettings &&
+                      !await notifications.canDrawOverlays()) {
+                    if (!context.mounted) return;
+                    final grant = await showDialog<bool>(
+                      context: context,
+                      builder: (dialog) => AlertDialog(
+                        title: Text(l10n.t('开启顶部胶囊', '開啟頂部膠囊', 'Enable top capsule')),
+                        content: Text(l10n.t(
+                          '允许订记显示在其他应用上层，即可在屏幕顶部查看续费应用和金额。也可以仅预览通知。',
+                          '允許訂記顯示在其他應用程式上層，即可在螢幕頂部查看續費項目和金額。也可以僅預覽通知。',
+                          'Allow Subly to display over other apps to see renewals and amounts at the top of your screen.',
+                        )),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialog, false),
+                            child: Text(l10n.t('仅预览通知', '僅預覽通知', 'Notification only')),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(dialog, true),
+                            child: Text(l10n.t('去授权', '前往授權', 'Open settings')),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (grant == null) return;
+                    if (grant) await notifications.requestOverlayPermission();
+                  }
+                  if (!context.mounted) return;
+                  final ok = await notifications.sendTestLiveIsland(
                     store.subscriptions,
                     primaryCurrency: store.primaryCurrency,
                     exchangeRates: store.exchangeRates,

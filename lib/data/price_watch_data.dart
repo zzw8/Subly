@@ -110,7 +110,12 @@ class RegionalQuote {
   }
 }
 
+List<String> _sourceNames(Object? value) => value is List
+    ? value.whereType<String>().map((s) => s.trim()).where((s) => s.isNotEmpty).toSet().toList()
+    : const [];
+
 class PriceWatchItem {
+  final List<String> sourcesUsed;
   final String id;
   final String name;
   final String brandKey;
@@ -132,6 +137,7 @@ class PriceWatchItem {
     this.familySeats = 1,
     required this.history,
     required this.regionalQuotes,
+    this.sourcesUsed = const [],
     this.regionHistory = const {},
   });
 
@@ -298,6 +304,7 @@ class PriceWatchItem {
       sourceLabel: sourceLabel,
       currency: currency,
       familySeats: familySeats,
+      sourcesUsed: sourcesUsed,
       history: next,
       regionalQuotes: regionalQuotes,
       regionHistory: regionHistory,
@@ -422,6 +429,9 @@ class PriceWatchItem {
       planName: planName,
       sourceLabel: (liveService['sourceLabel'] as String?) ?? sourceLabel,
       currency: currency,
+      sourcesUsed: liveService['sourcesUsed'] is List
+          ? _sourceNames(liveService['sourcesUsed'])
+          : sourcesUsed,
       familySeats: nextSeats,
       history: nextHistory,
       regionalQuotes: nextQuotes,
@@ -439,6 +449,7 @@ class PriceWatchItem {
         'familySeats': familySeats,
         'history': history.map((e) => e.toJson()).toList(),
         'regionalQuotes': regionalQuotes.map((e) => e.toJson()).toList(),
+        'sourcesUsed': sourcesUsed,
         'regionHistory': regionHistory.map(
           (k, v) => MapEntry(k, v.map((e) => e.toJson()).toList()),
         ),
@@ -479,6 +490,7 @@ class PriceWatchItem {
           .whereType<Map<String, dynamic>>()
           .map(RegionalQuote.fromJson)
           .toList(),
+      sourcesUsed: _sourceNames(json['sourcesUsed']),
       regionHistory: regHist,
     );
   }
@@ -490,6 +502,9 @@ class LivePriceSyncResult {
   final DateTime updatedAt;
   final int liveQuoteCount;
   final int totalQuoteCount;
+  final List<String> dataSources;
+  final int officialLiveCount;
+  final int auxLiveCount;
   final bool kvEnabled;
 
   const LivePriceSyncResult({
@@ -498,6 +513,9 @@ class LivePriceSyncResult {
     required this.updatedAt,
     required this.liveQuoteCount,
     this.totalQuoteCount = 0,
+    this.dataSources = const [],
+    this.officialLiveCount = 0,
+    this.auxLiveCount = 0,
     required this.kvEnabled,
   });
 }
@@ -593,6 +611,9 @@ class PriceMonitorService {
         updatedAt: updatedAt,
         liveQuoteCount: (decoded['liveQuoteCount'] as num?)?.toInt() ?? 0,
         totalQuoteCount: (decoded['totalQuoteCount'] as num?)?.toInt() ?? 0,
+        dataSources: _sourceNames(decoded['dataSources']),
+        officialLiveCount: (decoded['officialLiveCount'] as num?)?.toInt() ?? 0,
+        auxLiveCount: (decoded['auxLiveCount'] as num?)?.toInt() ?? 0,
         kvEnabled: decoded['kvEnabled'] == true,
       );
     } catch (_) {

@@ -39,9 +39,9 @@ const FALLBACK_RATES = {
 
 const KV_HISTORY_KEY = 'price_history_v2';
 const KV_RATES_KEY = 'rates_latest_v1';
-const KV_PRICES_CACHE_KEY = 'prices_latest_v3';
+const KV_PRICES_CACHE_KEY = 'prices_latest_v22';
 const KV_BATCH_PREFIX = 'prices_batch_';
-const KV_BATCH_SUFFIX = '_v3';
+const KV_BATCH_SUFFIX = '_v22';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -60,17 +60,32 @@ function jsonResponse(payload, status = 200, maxAge = 300) {
   });
 }
 
-async function fetchText(url, timeoutMs = 5500) {
-  const resp = await fetch(url, {
-    headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  return resp.text();
+// Per invocation, including redirects. Scheduled runs also make two single-hop rate requests.
+function priceFetcher(remaining = 33) {
+  return async function fetchText(url, timeoutMs = 11000) {
+    const signal = AbortSignal.timeout(timeoutMs);
+    for (let hop = 0; hop <= 2; hop++) {
+      if (remaining <= 0) throw new Error('Price fetch budget exhausted');
+      remaining--;
+      const resp = await fetch(url, {
+        headers: { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9' },
+        redirect: 'manual', signal,
+      });
+      if (resp.ok) return resp.text();
+      const location = resp.headers.get('Location');
+      await resp.body?.cancel();
+      if (!location || resp.status < 300 || resp.status >= 400) throw new Error('HTTP ' + resp.status);
+      const next = new URL(location, url);
+      if (next.protocol !== 'https:' || next.hostname !== new URL(url).hostname) break;
+      url = next.href;
+    }
+    throw new Error('Unsupported redirect');
+  };
 }
 
 async function fetchJson(url, timeoutMs = 7500) {
   const resp = await fetch(url, {
+    redirect: 'manual',
     headers: { Accept: 'application/json', 'User-Agent': 'Subly/1.3 (+https://subly.abits.top)' },
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -93,7 +108,7 @@ function decodeEntities(str) {
 }
 
 function stripHtml(html) {
-  return decodeEntities(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  return decodeEntities(html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 }
 
 function parseLocalizedNumber(raw, opts = {}) {
@@ -102,7 +117,7 @@ function parseLocalizedNumber(raw, opts = {}) {
   let normalized;
   if (opts.dotAsThousands) {
     normalized = s.replace(/[.,\s]/g, '');
-  } else if (opts.commaAsDecimal) {
+  } else if (opts.commaAsDecimal && s.includes(",")) {
     normalized = s.replace(/[.\s]/g, '').replace(/,/g, '.');
   } else {
     normalized = s.replace(/[,\s]/g, '');
@@ -142,9 +157,9 @@ const SPOTIFY_SPECS = [
   { region: '香港', tier: 'common', currency: 'HKD', path: 'hk-en', min: 45, max: 95, fallback: 78.00, familyMax: 160, familyFallback: 128.00,
     recurringRx: /(?:then\s+)?HK\$\s*(\d+(?:\.\d{1,2})?)\s*(?:\/|\s*per\s*)month/gi,
     fallbackRx: /HK\$\s*(\d+(?:\.\d{1,2})?)/gi },
-  { region: '台湾', tier: 'common', currency: 'TWD', path: 'tw-en', min: 120, max: 210, fallback: 149, familyMax: 340, familyFallback: 268,
-    recurringRx: /(?:then\s+)?NT\$\s*([\d,]+)\s*(?:\/|\s*per\s*)month/gi,
-    fallbackRx: /NT\$\s*([\d,]+)/gi },
+  { region: '台湾', tier: 'common', currency: 'TWD', path: 'tw', min: 120, max: 210, fallback: 149, familyMax: 340, familyFallback: 268,
+    recurringRx: /(?:then\s+)?(?:NT)?\$\s*([\d,]+)\s*(?:\/|\s*per\s*)month/gi,
+    fallbackRx: /(?:NT)?\$\s*([\d,]+)/gi },
   { region: '日本', tier: 'common', currency: 'JPY', path: 'jp', min: 700, max: 1350, fallback: 1080, familyMax: 2400, familyFallback: 1880,
     recurringRx: /月額[^0-9]{0,8}[¥￥]\s*([\d,]+)/g,
     fallbackRx: /[¥￥]\s*([\d,]+)/g },
@@ -169,7 +184,7 @@ const SPOTIFY_SPECS = [
   { region: '土耳其', tier: 'low', currency: 'TRY', path: 'tr-en', min: 40, max: 150, fallback: 115.00, familyMax: 260, familyFallback: 195.00,
     recurringRx: /(?:then\s+)?(?:TRY|₺)\s*(\d+(?:[.,]\d{1,2})?)\s*(?:\/|\s*per\s*)month/gi,
     fallbackRx: /(?:TRY|₺)\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*TL/gi },
-  { region: '尼日利亚', tier: 'low', currency: 'NGN', path: 'ng-en', min: 800, max: 2200, fallback: 1300, familyMax: 4200, familyFallback: 2600,
+  { region: '尼日利亚', tier: 'low', currency: 'NGN', path: 'ng', min: 800, max: 2200, fallback: 1300, familyMax: 4200, familyFallback: 2600,
     recurringRx: /(?:then\s+)?(?:NGN|₦)\s*([\d,]+)\s*(?:\/|\s*per\s*)month/gi,
     fallbackRx: /(?:NGN|₦)\s*([\d,]+)/gi },
   { region: '印度', tier: 'low', currency: 'INR', path: 'in-en', min: 80, max: 190, fallback: 139, familyMax: 320, familyFallback: 229,
@@ -210,7 +225,7 @@ const SPOTIFY_SPECS = [
     fallbackRx: /COP\s*([\d,]+)/gi },
 ];
 
-async function fetchSpotifyQuotes() {
+async function fetchSpotifyQuotes(fetchText) {
   const results = await Promise.allSettled(
     SPOTIFY_SPECS.map(async (s) => {
       const html = await fetchText(`https://www.spotify.com/${s.path}/premium/`);
@@ -277,7 +292,7 @@ const NETFLIX_SPECS = [
   { region: '哥伦比亚', tier: 'low', currency: 'COP', cc: 'co', min: 32000, max: 90000, fallback: 50900 },
 ];
 
-async function fetchNetflixQuotes() {
+async function fetchNetflixQuotes(fetchText) {
   const results = await Promise.allSettled(
     NETFLIX_SPECS.map(async (s) => {
       const html = await fetchText(`https://help.netflix.com/en/node/24926/${s.cc}`);
@@ -287,7 +302,7 @@ async function fetchNetflixQuotes() {
       if (m) {
         const numMatch = m[1].match(/\d[\d.,]*/);
         if (numMatch) {
-          const val = parseLocalizedNumber(numMatch[0]);
+          const val = parseLocalizedNumber(numMatch[0], { commaAsDecimal: s.cc === 'br' });
           if (val !== null && val >= s.min && val <= s.max) {
             found = val;
           }
@@ -330,7 +345,7 @@ const ICLOUD_SPECS = [
   { region: '韩国', tier: 'common', currency: 'KRW', anchorRx: /Korea[^()]{0,16}\(KRW\)/, min: 3000, max: 7000, fallback: 4400, familyFallback: 14000, rx: /₩\s*([\d,]+)/g },
   { region: '新加坡', tier: 'common', currency: 'SGD', anchorRx: /Singapore[^()]{0,16}\(SGD\)/, min: 2.5, max: 7, fallback: 3.98, familyFallback: 13.98, rx: /S?\$\s*(\d+(?:\.\d{1,2})?)/g },
   { region: '英国', tier: 'common', currency: 'GBP', anchorRx: /United Kingdom[^()]{0,16}\(GBP\)/, min: 2, max: 5, fallback: 2.99, familyFallback: 8.99, rx: /£\s*(\d+(?:\.\d{1,2})?)/g },
-  { region: '欧洲区', tier: 'common', currency: 'EUR', anchorRx: /Germany[^()]{0,16}\(EUR\)|France[^()]{0,16}\(EUR\)/, min: 2, max: 5, fallback: 2.99, familyFallback: 9.99, rx: /€\s*(\d+(?:[.,]\d{1,2})?)/g },
+  { region: '欧洲区', tier: 'common', currency: 'EUR', anchorRx: /(?:Euro|Germany|France)[^()]{0,16}\(Eu(?:ro|r)\)/i, min: 2, max: 5, fallback: 2.99, familyFallback: 9.99, rx: /(\d+[.,]\d{2})\s*€|€\s*(\d+[.,]\d{2})/g },
   { region: '加拿大', tier: 'common', currency: 'CAD', anchorRx: /Canada[^()]{0,16}\(CAD\)/, min: 2.5, max: 6, fallback: 3.99, familyFallback: 12.99, rx: /\$\s*(\d+(?:\.\d{1,2})?)/g },
   { region: '澳大利亚', tier: 'common', currency: 'AUD', anchorRx: /Australia[^()]{0,16}\(AUD\)/, min: 3, max: 7, fallback: 4.49, familyFallback: 14.99, rx: /\$\s*(\d+(?:\.\d{1,2})?)/g },
   { region: '土耳其', tier: 'low', currency: 'TRY', anchorRx: /T[üu]rkiye[^()]{0,16}\(TRY\)/, min: 60, max: 350, fallback: 169.99, familyFallback: 519.99, rx: /(\d+(?:\.\d{1,2})?)\s*TL|(?:TRY|₺)\s*(\d+(?:\.\d{1,2})?)/gi },
@@ -348,7 +363,7 @@ const ICLOUD_SPECS = [
   { region: '哥伦比亚', tier: 'low', currency: 'COP', anchorRx: /Colombia[^()]{0,16}\(COP\)/, min: 7000, max: 25000, fallback: 12900, familyFallback: 44900, rx: /(?:COP|\$)\s*([\d.,]+)/gi },
 ];
 
-async function fetchIcloudQuotes() {
+async function fetchIcloudQuotes(fetchText) {
   let plain = '';
   try {
     const html = await fetchText('https://support.apple.com/en-us/108047');
@@ -365,8 +380,7 @@ async function fetchIcloudQuotes() {
         const slice = plain.slice(start, start + 150);
         const candidates = [];
         for (const m of slice.matchAll(s.rx)) {
-          const raw = (m[1] || m[2] || '').replace(',', '.');
-          const val = Number(raw.replace(/[^0-9.]/g, ''));
+          const val = parseLocalizedNumber(m[1] || m[2], { commaAsDecimal: s.currency === 'EUR' });
           if (Number.isFinite(val)) candidates.push(val);
         }
         if (candidates.length >= 2 && candidates[1] >= s.min && candidates[1] <= s.max) {
@@ -413,11 +427,13 @@ const APPLE_MUSIC_SPECS = [
   { region: '泰国', tier: 'low', currency: 'THB', url: 'https://www.apple.com/th/apple-music/', min: 110, max: 200, fallback: 149, famMin: 200, famMax: 340, famFallback: 249, rx: /฿\s*([\d,]+)/g },
   { region: '越南', tier: 'low', currency: 'VND', url: 'https://www.apple.com/vn/apple-music/', min: 45000, max: 85000, fallback: 65000, famMin: 80000, famMax: 150000, famFallback: 99000, opts: { dotAsThousands: true }, rx: /([\d.]+)\s*đ/gi },
   { region: '巴西', tier: 'low', currency: 'BRL', url: 'https://www.apple.com/br/apple-music/', min: 17, max: 32, fallback: 23.90, famMin: 32, famMax: 58, famFallback: 40.90, opts: { commaAsDecimal: true }, rx: /R\$\s*(\d+(?:[.,]\d{1,2})?)/gi },
-  { region: '尼日利亚', tier: 'low', currency: 'NGN', url: 'https://www.apple.com/ng/apple-music/', min: 800, max: 2500, fallback: 1300, famMin: 1600, famMax: 4200, famFallback: 2100, rx: /(?:₦|NGN)\s*([\d,]+)/gi },
-  { region: '埃及', tier: 'low', currency: 'EGP', url: 'https://www.apple.com/eg/apple-music/', min: 40, max: 140, fallback: 79.99, famMin: 90, famMax: 240, famFallback: 129.99, rx: /(?:EGP|E£)\s*([\d,]+(?:\.\d{1,2})?)/gi },
+  { region: '尼日利亚', tier: 'low', currency: 'NGN', url: 'https://www.apple.com/ng/apple-music/', min: 800, max: 2500, fallback: 1300, famMin: 1600, famMax: 4200, famFallback: 2100, rx: /(?:₦|NGN|N)\s*([\d,]+)/gi },
+  { region: '埃及', tier: 'low', currency: 'EGP', url: 'https://www.apple.com/eg/apple-music/', min: 40, max: 140, fallback: 79.99, famMin: 90, famMax: 240, famFallback: 129.99, rx: /(?:EGP|E£|LE)\s*([\d,]+(?:\.\d{1,2})?)|([\d.]+)\s*EGP/gi },
+  { region: '南非', tier: 'low', currency: 'ZAR', url: 'https://www.apple.com/za/apple-music/', min: 45, max: 100, fallback: 69.99, famMin: 95, famMax: 190, famFallback: 109.99, opts: { commaAsDecimal: true }, rx: /(?:ZAR|R)\s*(\d+(?:[.,]\d{1,2})?)/gi },
+  { region: '巴基斯坦', tier: 'low', currency: 'PKR', url: 'https://www.apple.com/pk/apple-music/', min: 200, max: 650, fallback: 349, famMin: 500, famMax: 1100, famFallback: 549, rx: /(?:PKR|Rs\.?)\s*([\d,]+)/gi },
 ];
 
-async function fetchAppleMusicQuotes() {
+async function fetchAppleMusicQuotes(fetchText) {
   const results = await Promise.allSettled(
     APPLE_MUSIC_SPECS.map(async (s) => {
       const html = await fetchText(s.url);
@@ -448,14 +464,11 @@ async function fetchAppleMusicQuotes() {
           live: false,
         }
   );
-  mapped.push(
-    { region: '南非', tier: 'low', currency: 'ZAR', amount: 69.99, familyAmount: 109.99, familySeats: 6, live: false },
-    { region: '巴基斯坦', tier: 'low', currency: 'PKR', amount: 349, familyAmount: 549, familySeats: 6, live: false },
-  );
+
   return mapped;
 }
 
-// ---- 5. Microsoft 365 (8 live locales + reference low-price countries, Family 6 seats) ----
+// ---- 5. Microsoft 365 (14 locales, Family 6 seats) ----
 const M365_LIVE_SPECS = [
   { region: '中国大陆', tier: 'common', currency: 'CNY', locale: 'zh-cn', min: 25, max: 60, fallback: 39.80, famFallback: 49.80, rx: /[¥￥]\s*(\d+(?:\.\d{1,2})?)/g },
   { region: '香港', tier: 'common', currency: 'HKD', locale: 'zh-hk', min: 45, max: 90, fallback: 63.00, famFallback: 82.00, rx: /HK\$\s*(\d+(?:\.\d{1,2})?)/gi },
@@ -465,17 +478,22 @@ const M365_LIVE_SPECS = [
   { region: '欧洲区', tier: 'common', currency: 'EUR', locale: 'de-de', min: 6, max: 13, fallback: 10.00, famFallback: 13.00, opts: { commaAsDecimal: true }, rx: /(\d+(?:[.,]\d{1,2})?)\s*€/g },
   { region: '印度', tier: 'low', currency: 'INR', locale: 'en-in', min: 350, max: 850, fallback: 489, famFallback: 619, rx: /₹\s*([\d,]+)/g },
   { region: '土耳其', tier: 'low', currency: 'TRY', locale: 'tr-tr', min: 150, max: 450, fallback: 259.99, famFallback: 329.99, opts: { commaAsDecimal: true }, rx: /(\d+(?:[.,]\d{1,2})?)\s*TL|(?:₺|TRY)\s*(\d+(?:[.,]\d{1,2})?)/gi },
+  { region: '台湾', tier: 'common', currency: 'TWD', locale: 'zh-tw', min: 150, max: 480, fallback: 219, famFallback: 319, rx: /NT\$\s*([\d,]+)/gi },
+  { region: '菲律宾', tier: 'low', currency: 'PHP', locale: 'en-ph', min: 220, max: 750, fallback: 349, famFallback: 469, rx: /(?:₱|PHP)\s*([\d,]+)/gi },
+  { region: '马来西亚', tier: 'low', currency: 'MYR', locale: 'en-my', min: 15, max: 70, fallback: 27, famFallback: 36, rx: /RM\s*([\d.]+)/gi },
+  { region: '巴西', tier: 'low', currency: 'BRL', locale: 'pt-br', min: 20, max: 85, fallback: 36, famFallback: 45, opts: { commaAsDecimal: true }, rx: /R\$\s*([\d,]+)/gi },
+  { region: '尼日利亚', tier: 'low', currency: 'NGN', locale: 'en-ng', min: 3000, max: 22000, fallback: 6500, famFallback: 8900, rx: /(?:₦|NGN)\s*([\d,]+)/gi },
+  { region: '印尼', tier: 'low', currency: 'IDR', locale: 'id-id', min: 60000, max: 210000, fallback: 95900, famFallback: 129900, opts: { dotAsThousands: true }, rx: /Rp\s*([\d.]+)/gi },
 ];
 
-async function fetchMicrosoft365Quotes() {
+async function fetchMicrosoft365Quotes(fetchText) {
   const results = await Promise.allSettled(
     M365_LIVE_SPECS.map(async (s) => {
       const html = await fetchText(`https://www.microsoft.com/${s.locale}/microsoft-365/buy/compare-all-microsoft-365-products`);
       const text = stripHtml(html);
-      const personalIdx = text.search(/Microsoft 365 Personal/i);
-      const familyIdx = text.search(/Microsoft 365 Family/i);
-      const personalSlice = personalIdx !== -1 ? text.slice(personalIdx, personalIdx + 360) : text;
-      const familySlice = familyIdx !== -1 ? text.slice(familyIdx, familyIdx + 360) : text;
+      // Skip navigation links and anchor to the regular price before any introductory discount.
+      const personalSlice = text.match(/Microsoft 365 (?:Personal|个人版|個人版|Single|Bireysel)\s+(?=[^A-Za-z]{0,5}\d|RM|Rp|HK\$|NT\$|R\$|NGN|PHP).{0,65}/i)?.[0] || '';
+      const familySlice = text.match(/Microsoft 365 (?:Family|家庭版|家用版|Aile)\s+(?=[^A-Za-z]{0,5}\d|RM|Rp|HK\$|NT\$|R\$|NGN|PHP).{0,65}/i)?.[0] || '';
       const indiv = matchPriceInRange(personalSlice, s.rx, s.min, s.max, s.opts);
       const fam = matchPriceInRange(familySlice, s.rx, (indiv ?? s.fallback) * 1.08, s.max * 1.8, s.opts);
       return {
@@ -501,20 +519,13 @@ async function fetchMicrosoft365Quotes() {
           familySeats: 6,
           live: false,
         }
-  );
-  mapped.push(
-    { region: '台湾', tier: 'common', currency: 'TWD', amount: 219, familyAmount: 319, familySeats: 6, live: false },
-    { region: '菲律宾', tier: 'low', currency: 'PHP', amount: 349, familyAmount: 469, familySeats: 6, live: false },
-    { region: '马来西亚', tier: 'low', currency: 'MYR', amount: 27, familyAmount: 36, familySeats: 6, live: false },
-    { region: '巴西', tier: 'low', currency: 'BRL', amount: 36, familyAmount: 45, familySeats: 6, live: false },
-    { region: '尼日利亚', tier: 'low', currency: 'NGN', amount: 6500, familyAmount: 8900, familySeats: 6, live: false },
-    { region: '印尼', tier: 'low', currency: 'IDR', amount: 95900, familyAmount: 129900, familySeats: 6, live: false },
+
   );
   return mapped;
 }
 
 // ---- 6. Single-page SaaS Scrapers ----
-async function fetchClaudeQuotes() {
+async function fetchClaudeQuotes(fetchText) {
   let proMonthly = null;
   let proAnnual = null;
   let maxMonthly = null;
@@ -545,37 +556,32 @@ async function fetchClaudeQuotes() {
   ];
 }
 
-async function fetchCursorQuotes() {
-  const seen = new Map();
+function cursorQuote(plan, amount, live) {
+  return { region: plan + ' (官网网页版)', tier: 'common', currency: 'USD', amount, live };
+}
+
+async function fetchCursorQuotes(fetchText) {
+  const plans = new Map([['Pro', cursorQuote('Pro', 20, false)]]);
   try {
-    const html = await fetchText('https://cursor.com/pricing');
-    const text = stripHtml(html);
-    for (const m of text.matchAll(/(Plus|Pro|Premium|Super)\s+\$\s*(\d+(?:\.\d{1,2})?)\s*\/\s*month/gi)) {
-      const tierKey = m[1].toLowerCase();
-      const amount = Number(m[2]);
-      if (!seen.has(tierKey) && Number.isFinite(amount) && amount > 0 && amount <= 300) {
-        const displayTier = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
-        seen.set(tierKey, { region: `${displayTier} (官网网页版)`, tier: 'common', currency: 'USD', amount, live: true });
+    // cursor.com can redirect to Grok. Never treat another product's plans as Cursor.
+    const text = stripHtml(await fetchText('https://cursor.com/pricing'));
+    if (/\bCursor\b/i.test(text) && !/\bGrok\b/i.test(text.slice(0, 180))) {
+      for (const [, plan, raw] of text.matchAll(/\b(Pro\+?|Plus|Ultra)\s*(?:USD\s*)?\$\s*([\d.]+)\s*(?:\/|per)\s*(?:month|mo)\b/g)) {
+        const amount = Number(raw);
+        if (amount > 0 && amount <= 300) plans.set(plan, cursorQuote(plan, amount, true));
       }
     }
   } catch (_) {}
-
-  if (seen.size > 0) return Array.from(seen.values());
-  return [
-    { region: 'Plus (官网网页版)', tier: 'common', currency: 'USD', amount: 8.00, live: false },
-    { region: 'Pro (官网网页版)', tier: 'common', currency: 'USD', amount: 20.00, live: false },
-    { region: 'Super (官网网页版)', tier: 'common', currency: 'USD', amount: 100.00, live: false },
-  ];
+  return [...plans.values()];
 }
 
-async function fetchObsidianQuotes() {
+async function fetchObsidianQuotes(fetchText) {
   let annual = null;
   let monthly = null;
   try {
     const html = await fetchText('https://obsidian.md/pricing');
     const text = stripHtml(html);
-    const idx = text.toLowerCase().indexOf('sync');
-    const slice = idx !== -1 ? text.slice(idx, idx + 600) : text;
+    const slice = text.match(/\bSync\s+\$[^$]{1,95}\$[^$]{1,95}/i)?.[0] || '';
     const mAnn = slice.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*USD[^$]{0,60}billed\s+annually/i);
     if (mAnn && Number(mAnn[1]) >= 2 && Number(mAnn[1]) <= 12) annual = Number(mAnn[1]);
     const mMon = slice.match(/\$\s*(\d+(?:\.\d{1,2})?)\s*USD[^$]{0,60}billed\s+monthly/i);
@@ -588,7 +594,7 @@ async function fetchObsidianQuotes() {
   ];
 }
 
-async function fetchCopilotQuotes() {
+async function fetchCopilotQuotes(fetchText) {
   let pro = null;
   let proPlus = null;
   let business = null;
@@ -610,7 +616,7 @@ async function fetchCopilotQuotes() {
   ];
 }
 
-async function fetchOnePasswordQuotes() {
+async function fetchOnePasswordQuotes(fetchText) {
   let indiv = null;
   let fam = null;
   let indivCad = null;
@@ -635,7 +641,7 @@ async function fetchOnePasswordQuotes() {
   ];
 }
 
-async function fetchNotionQuotes() {
+async function fetchNotionQuotes(fetchText) {
   let plusUsd = null;
   let bizUsd = null;
   let plusJpy = null;
@@ -658,7 +664,7 @@ async function fetchNotionQuotes() {
   ];
 }
 
-async function fetchDropboxQuotes() {
+async function fetchDropboxQuotes(fetchText) {
   let plusUsd = null;
   let famUsd = null;
   let plusJpy = null;
@@ -894,8 +900,7 @@ function getFallbackCatalog() {
     { id: 'pw_microsoft_365', sourceLabel: 'Microsoft 365 官网网页版', primaryCurrency: 'CNY', primaryAmount: 39.80, familySeats: 6,
       quotes: M365_LIVE_SPECS.map((s) => ({ region: s.region, tier: s.tier, currency: s.currency, amount: s.fallback, familyAmount: s.famFallback, familySeats: 6, live: false })) },
     { id: 'pw_cursor', sourceLabel: 'Cursor 官网网页版', primaryCurrency: 'USD', primaryAmount: 20.00, familySeats: 1, quotes: [
-      { region: 'Plus (官网网页版)', tier: 'common', currency: 'USD', amount: 8.00, live: false },
-      { region: 'Pro (官网网页版)', tier: 'common', currency: 'USD', amount: 20.00, live: false },
+      cursorQuote('Pro', 20, false),
     ]},
     { id: 'pw_copilot', sourceLabel: 'GitHub 官网定价页', primaryCurrency: 'USD', primaryAmount: 10.00, familySeats: 1, quotes: [
       { region: 'Pro 个人版 (美国)', tier: 'common', currency: 'USD', amount: 10.00, live: false },
@@ -917,29 +922,252 @@ function getFallbackCatalog() {
   ];
 }
 
-// Each batch strictly <= 32 fetch() calls (safe below Cloudflare 50 subrequest limit)
-async function collectBatch(batchIndex) {
+const AI_PLANS = {
+  chatgpt_go: 'gpt-go', chatgpt_plus: 'gpt-plus', claude: 'claude-pro', google_ai: 'gemini-pro',
+};
+const GEO_PLANS = {
+  youtube: 'youtube-premium', chatgpt_plus: 'chatgpt-plus', disney_plus: 'disney-plus',
+  google_ai: 'gemini-advanced', spotify: 'spotify', netflix: 'netflix',
+  apple_music: 'apple-music', onepassword: '1password',
+};
+const LAND_PLANS = {
+  chatgpt_plus: 'chatgpt/plus', youtube: 'youtube_premium/individual',
+  disney_plus: 'disney_plus/standard', dropbox: 'dropbox/plus_monthly',
+};
+
+const REGIONAL_PLANS = {
+  youtube: ['YouTube Premium', 'Individual'], spotify: ['Spotify', 'Individual'],
+  apple_music: ['Apple Music', 'Individual'], disney_plus: ['Disney+', 'Standard'],
+  netflix: ['Netflix', 'Premium'],
+};
+const RETAIL_PLANS = {
+  chatgpt_plus: 'ChatGPT Plus', claude: 'Claude Pro', youtube: 'YouTube Premium',
+  spotify: 'Spotify Premium', microsoft_365: 'Microsoft 365 Personal',
+};
+
+// Only accept matching plans and local prices. Generic comparison sites may have
+// no usable table (e.g. a currency calculator or a page of promotional deals).
+const AUX_SOURCE_POOL = [
+  { key: 'aiprice', label: 'AI价网 (aiprice.club)', plans: AI_PLANS,
+    url: 'https://raw.githubusercontent.com/AIprice-club/aiprice/main/data/official-price.json', link: 'https://aiprice.club/' },
+  { key: 'geopriced', label: 'Geopriced', plans: GEO_PLANS, url: 'https://geopriced.com/service/' },
+  { key: 'subscriptionland', label: 'Subscription Land', plans: LAND_PLANS, url: 'https://subscriptionland.com/services/' },
+  { key: 'subpricing', label: 'Subpricing', plans: REGIONAL_PLANS, url: 'https://subpricing.com/' },
+  { key: 'evendeals', label: 'Evendeals', plans: REGIONAL_PLANS, url: 'https://www.evendeals.com/' },
+  { key: 'converterhub', label: 'Converterhub', plans: REGIONAL_PLANS, url: 'https://converterhub.io/', alternate: 'https://converterhub.com/' },
+  { key: 'subsaver', label: 'Subsaver', plans: RETAIL_PLANS, url: 'https://subsaver.click/' },
+  { key: 'appindex', label: 'Global App Store Price Index', plans: { spotify: 'spotify', apple_music: 'apple-music' },
+    url: 'https://raw.githubusercontent.com/Asyka037/Global-App-Store-Price-Index/main/data/app-price-index_OpenTheRank.json',
+    link: 'https://opentherank.com/open-data/app-price-index/' },
+  { key: 'plantrack', label: 'PlanTrack', plans: { cursor: 'cursor-pro', claude: 'claude-pro', chatgpt_plus: 'chatgpt-plus' },
+    url: 'https://raw.githubusercontent.com/limitcool/plantrack/main/data/platforms.json' },
+  { key: 'youfundceo', label: 'YouFundCEO', plans: REGIONAL_PLANS, url: 'https://youfundceo.lol/' },
+];
+const SOURCE_LABELS = { official: '官网直抓', ...Object.fromEntries(AUX_SOURCE_POOL.map(s => [s.key, s.label])) };
+
+// Germany represents the euro area, as on the direct pricing pages.
+const MARKETS = Object.fromEntries([
+  ['cn', '中国大陆', 'CNY', 'China'], ['hk', '香港', 'HKD', 'Hong Kong'],
+  ['tw', '台湾', 'TWD', 'Taiwan'], ['us', '美国', 'USD', 'United States'],
+  ['jp', '日本', 'JPY', 'Japan'], ['kr', '韩国', 'KRW', 'South Korea'],
+  ['sg', '新加坡', 'SGD', 'Singapore'], ['gb', '英国', 'GBP', 'United Kingdom'],
+  ['de', '欧洲区', 'EUR', 'Germany'], ['ca', '加拿大', 'CAD', 'Canada'],
+  ['au', '澳大利亚', 'AUD', 'Australia'], ['tr', '土耳其', 'TRY', 'Turkey'],
+  ['ng', '尼日利亚', 'NGN', 'Nigeria'], ['in', '印度', 'INR', 'India'],
+  ['ar', '阿根廷', 'ARS', 'Argentina'], ['ua', '乌克兰', 'UAH', 'Ukraine'],
+  ['br', '巴西', 'BRL', 'Brazil'], ['pk', '巴基斯坦', 'PKR', 'Pakistan'],
+  ['ph', '菲律宾', 'PHP', 'Philippines'], ['eg', '埃及', 'EGP', 'Egypt'],
+  ['id', '印尼', 'IDR', 'Indonesia'], ['my', '马来西亚', 'MYR', 'Malaysia'],
+  ['th', '泰国', 'THB', 'Thailand'], ['vn', '越南', 'VND', 'Vietnam'],
+  ['za', '南非', 'ZAR', 'South Africa'], ['co', '哥伦比亚', 'COP', 'Colombia'],
+].map(([cc, region, currency, name], i) => [cc, { region, currency, name, tier: i < 11 ? 'common' : 'low' }]));
+
+function parseFeed(html, service, source) {
+  const prices = new Map();
+  function add(cc, amount, currency) {
+    const market = MARKETS[cc];
+    if (!market?.region || !SUPPORTED_CURRENCIES.includes(currency) || !Number.isFinite(amount) || !(amount > 0 && amount < 1e8)) return;
+    prices.set(cc, { region: market.region, tier: market.tier, currency, amount, source, live: true });
+  }
+  for (const [row] of html.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi)) {
+    const cells = Array.from(row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi), m => stripHtml(m[1]).trim());
+    if (!cells.length) continue;
+    if (source === 'aiprice') {
+      if (!row.includes('data-channel="web"')) continue;
+      const amount = Number(row.match(/data-sort-price="([\d.]+)"/)?.[1]);
+      const currency = cells[3]?.match(/\b[A-Z]{3}\b/)?.[0];
+      // A single web price may cover a group of countries.
+      for (const cc of (row.match(/data-search="([^"]+)"/)?.[1] || '').split(/\s+/)) add(cc, amount, currency);
+    } else if (source === 'subscriptionland') {
+      const cc = row.match(/data-country-row="([A-Z]{2})"/)?.[1].toLowerCase();
+      const local = cells.join(' ').match(/\(\s*([\d,.]+)\s+([A-Z]{3})\s*\)/);
+      if (local) add(cc, parseLocalizedNumber(local[1]), local[2]);
+    } else if (source === 'subsaver') {
+      if (cells[0] === RETAIL_PLANS[service] && /Retail Price/i.test(html)) {
+        add('us', Number(cells[1]?.match(/^\$([\d.]+)$/)?.[1]), 'USD');
+      }
+    } else if (source !== 'geopriced') {
+      const [name, plan] = REGIONAL_PLANS[service];
+      if (cells[0] !== name || cells[2] !== plan || !/Local Price/i.test(html)) continue;
+      const cc = Object.keys(MARKETS).find(code => MARKETS[code].name === cells[1]);
+      const raw = cells[3]?.match(/[\d,]+(?:\.\d+)?/);
+      if (cc && raw) add(cc, parseLocalizedNumber(raw[0]), MARKETS[cc].currency);
+    } else {
+      const country = cells[1]?.replace(/^[^A-Za-z]+/, '').replace(/\s+(Cheapest|Most Expensive).*$/i, '').trim();
+      const cc = Object.keys(MARKETS).find(code => MARKETS[code].name === country);
+      const raw = cells[2]?.match(/[\d,]+(?:\.\d+)?/);
+      if (cc && raw) add(cc, parseLocalizedNumber(raw[0]), MARKETS[cc].currency);
+    }
+  }
+  if (source === 'geopriced') {
+    // The visible Netflix table defaults to Standard. Use only Premium for 4K.
+    const plan = service === 'netflix' ? 'premium' : service === 'disney_plus' ? 'standard' : 'individual';
+    if (service === 'netflix') prices.clear();
+    const data = html.replace(/\\"/g, '"');
+    for (const [, type, label, rows] of data.matchAll(/"planType":"([^"]+)","planLabel":"([^"]+)","prices":(\[[^\]]*\])/g)) {
+      if (type !== plan || /annual/i.test(label)) continue;
+      for (const p of JSON.parse(rows)) {
+        if (p.period === 'monthly') add(p.countryCode.toLowerCase(), p.localPrice, p.localCurrency);
+      }
+    }
+  }
+  return [...prices.values()];
+}
+
+function quoteRegion(id, price) {
+  return id === 'pw_claude' && price.region === '美国' ? '美国 (月付)' : price.region;
+}
+
+function canApply(item, price) {
+  const region = quoteRegion(item.id, price);
+  const old = item.quotes.find(q => q.region === region);
+  return !old || (!old.live && old.currency === price.currency);
+}
+
+async function readCandidate(site, service, read) {
+  const { key, url, plans } = site;
+  const plan = plans[service];
+  if (key === 'aiprice') {
+    const detail = 'https://aiprice.club/official-price/' + plan;
+    const [summary, html] = await Promise.all([read(url), read(detail)]);
+    const quotes = parseFeed(html, service, key);
+    let row;
+    try { row = JSON.parse(summary).items.find(p => p.url === detail); } catch (_) {}
+    const usd = Number(row?.us_price?.match(/^\$([\d.]+)/)?.[1]);
+    if (usd > 0 && usd < 1000 && !quotes.some(q => q.region === '美国')) {
+      quotes.push({ region: '美国', tier: 'common', currency: 'USD', amount: usd });
+    }
+    return quotes;
+  }
+  if (key === 'plantrack') {
+    const rows = JSON.parse(await read(url));
+    const tiers = { 'cursor-pro': 'Pro', 'cursor-plus': 'Plus', 'cursor-pro-plus': 'Pro+' };
+    return rows.filter(p => (service === 'cursor' ? Object.hasOwn(tiers, p.id) : p.id === plan) &&
+      p.status !== 'deprecated' && p.priceCurrency === 'USD' && Number.isFinite(p.priceValue) &&
+      p.priceValue > 0 && p.priceValue <= 300 && /\/月|\/mo/i.test(p.priceDisplay))
+      .map(p => service === 'cursor' ? cursorQuote(tiers[p.id], p.priceValue, true) :
+        { region: '美国', tier: 'common', currency: 'USD', amount: p.priceValue });
+  }
+  if (key === 'appindex') {
+    const quotes = [];
+    for (const p of JSON.parse(await read(url)).prices) {
+      if (p.product_slug !== plan || p.plan !== 'Individual' || p.period !== 'month' || p.source !== 'vendor_website') continue;
+      const market = MARKETS[p.country_code.toLowerCase()];
+      const amount = parseLocalizedNumber(p.price_local.match(/[\d,.]+/)?.[0]);
+      if (market?.currency === p.currency && amount > 0 && amount < 1e8) {
+        quotes.push({ region: market.region, tier: market.tier, currency: p.currency, amount, checkedAt: p.checked_at });
+      }
+    }
+    return quotes;
+  }
+  const path = key === 'geopriced' ? plan : key === 'subscriptionland' ? plan + '/USD' : '';
+  const quotes = parseFeed(await read(url + path), service, key);
+  if (!quotes.length && site.alternate) return parseFeed(await read(site.alternate), service, key);
+  return quotes;
+}
+
+async function collectAux(fetchText, env, items, batch) {
+  const requests = new Map();
+  function read(url) {
+    if (!requests.has(url)) requests.set(url, fetchText(url, 5500).catch(() => ''));
+    return requests.get(url);
+  }
+  let previous = [];
+  try {
+    const stored = await env?.PRICE_HISTORY?.get(KV_BATCH_PREFIX + batch + KV_BATCH_SUFFIX, { type: 'json' });
+    previous = stored?.find(i => i.feeds)?.feeds || [];
+  } catch (_) {}
+
+  // Run services concurrently, but only advance one service after its candidate fails.
+  const feeds = await Promise.all(items.map(async item => {
+    if (!item.quotes.some(q => !q.live)) return;
+    const service = item.id.slice(3);
+    for (const site of AUX_SOURCE_POOL) {
+      if (!site.plans[service]) continue;
+      try {
+        const quotes = await readCandidate(site, service, read);
+        if (quotes.some(q => canApply(item, q))) {
+          return { id: item.id, source: site.key, fetchedAt: Date.now(), quotes };
+        }
+      } catch (_) { /* Invalid dataset. Try the next applicable source. */ }
+    }
+    return previous.find(f => f.id === item.id && Date.now() - f.fetchedAt < 86400000 &&
+      f.quotes.some(q => canApply(item, q)));
+  }));
+  return feeds.filter(Boolean);
+}
+
+function applySources(items, feeds) {
+  for (const item of items) {
+    for (const q of item.quotes) q.source = q.live ? 'official' : 'ref';
+    // Preserve plan-specific labels, and never replace a live price or mix currencies.
+    const feed = item.quotes.some(q => !q.live) && feeds.find(f => f.id === item.id &&
+      Date.now() - f.fetchedAt < 86400000 && f.quotes.some(q => canApply(item, q)));
+    if (feed) {
+      for (const price of feed.quotes) {
+        if (!canApply(item, price)) continue;
+        const region = quoteRegion(item.id, price);
+        const old = item.quotes.find(q => q.region === region);
+        const q = old || { region };
+        Object.assign(q, price, { region, live: true, source: feed.source, fetchedAt: feed.fetchedAt });
+        if (['pw_google_ai', 'pw_netflix', 'pw_disney_plus'].includes(item.id)) {
+          q.familyAmount = q.amount;
+          q.familySeats = item.familySeats;
+        }
+        if (!old) item.quotes.push(q);
+        if ((price.region === '美国' || (item.id === 'pw_cursor' && region.startsWith('Pro '))) && item.primaryCurrency === 'USD') item.primaryAmount = q.amount;
+      }
+    }
+    item.sourcesUsed = Object.keys(SOURCE_LABELS).filter(s => item.quotes.some(q => q.source === s)).map(s => SOURCE_LABELS[s]);
+    if (item.quotes.some(q => q.live && q.source !== 'official')) item.sourceLabel = item.sourcesUsed.join(' · ');
+  }
+  return items;
+}
+
+
+async function collectBatch(batchIndex, env) {
+  // Reserve a single PlanTrack request in batch 0, even during a redirect storm.
+  const fetchText = priceFetcher(batchIndex === 0 ? 32 : 33);
   if (batchIndex === 0) {
     const [spotifyQ, claudeQ, cursorQ, obsidianQ, copilotQ, onepwQ, notionQ, dropboxQ] = await Promise.all([
-      fetchSpotifyQuotes(),
-      fetchClaudeQuotes(),
-      fetchCursorQuotes(),
-      fetchObsidianQuotes(),
-      fetchCopilotQuotes(),
-      fetchOnePasswordQuotes(),
-      fetchNotionQuotes(),
-      fetchDropboxQuotes(),
+      fetchSpotifyQuotes(fetchText),
+      fetchClaudeQuotes(fetchText),
+      fetchCursorQuotes(fetchText),
+      fetchObsidianQuotes(fetchText),
+      fetchCopilotQuotes(fetchText),
+      fetchOnePasswordQuotes(fetchText),
+      fetchNotionQuotes(fetchText),
+      fetchDropboxQuotes(fetchText),
     ]);
-    const cursorPrimary =
-      (cursorQ.find((q) => q.region.toLowerCase().startsWith('pro')) ||
-        cursorQ.find((q) => q.region.toLowerCase().startsWith('plus')) ||
-        cursorQ[0] || {}).amount ?? 20.00;
+    const cursor = { id: 'pw_cursor', sourceLabel: 'Cursor 官网网页版', primaryCurrency: 'USD',
+      primaryAmount: cursorQ[0].amount, familySeats: 1, quotes: cursorQ };
+    const feeds = await collectAux(priceFetcher(1), env, [cursor], 0);
     return [
       { id: 'pw_spotify', sourceLabel: 'Spotify 官网网页版', primaryCurrency: 'USD',
         primaryAmount: (spotifyQ.find((q) => q.region === '美国') || {}).amount ?? 12.99, familySeats: 6, quotes: spotifyQ },
       { id: 'pw_claude', sourceLabel: 'Anthropic 官网网页版', primaryCurrency: 'USD',
         primaryAmount: (claudeQ.find((q) => q.region === '美国 (月付)') || {}).amount ?? 20.00, familySeats: 1, quotes: claudeQ },
-      { id: 'pw_cursor', sourceLabel: 'Cursor 官网网页版', primaryCurrency: 'USD', primaryAmount: cursorPrimary, familySeats: 1, quotes: cursorQ },
+      cursor, { feeds },
       { id: 'pw_obsidian', sourceLabel: 'Obsidian 官网网页版', primaryCurrency: 'USD', primaryAmount: (obsidianQ[0] || {}).amount ?? 4.00, familySeats: 1, quotes: obsidianQ },
       { id: 'pw_copilot', sourceLabel: 'GitHub 官网定价页', primaryCurrency: 'USD', primaryAmount: (copilotQ[0] || {}).amount ?? 10.00, familySeats: 1, quotes: copilotQ },
       { id: 'pw_onepassword', sourceLabel: '1Password 官网网页版', primaryCurrency: 'USD', primaryAmount: (onepwQ[0] || {}).amount ?? 2.99, familySeats: 5, quotes: onepwQ },
@@ -950,8 +1178,8 @@ async function collectBatch(batchIndex) {
 
   if (batchIndex === 1) {
     const [netflixQ, icloudQ] = await Promise.all([
-      fetchNetflixQuotes(),
-      fetchIcloudQuotes(),
+      fetchNetflixQuotes(fetchText),
+      fetchIcloudQuotes(fetchText),
     ]);
     const refs = getReferenceServices();
     return [
@@ -968,32 +1196,39 @@ async function collectBatch(batchIndex) {
     ];
   }
 
-  // batchIndex === 2
-  const [appleMusicQ, m365Q] = await Promise.all([
-    fetchAppleMusicQuotes(),
-    fetchMicrosoft365Quotes(),
-  ]);
+  if (batchIndex === 3) {
+    const [m365Q, catalog] = await Promise.all([
+      fetchMicrosoft365Quotes(fetchText), mergeAllServices(env, 3, [], true),
+    ]);
+    const microsoft = { id: 'pw_microsoft_365', sourceLabel: 'Microsoft 365 官网网页版', primaryCurrency: 'CNY',
+      primaryAmount: m365Q.find(q => q.region === '中国大陆')?.amount ?? 39.80, familySeats: 6, quotes: m365Q };
+    const items = catalog.filter(i => i.id !== 'pw_cursor' && i.id !== microsoft.id);
+    const feeds = await collectAux(fetchText, env, [...items, microsoft], 3);
+    return [microsoft, { feeds }];
+  }
+  const appleMusicQ = await fetchAppleMusicQuotes(fetchText);
   return [
     { id: 'pw_apple_music', sourceLabel: 'Apple Music 官网网页版', primaryCurrency: 'CNY',
       primaryAmount: (appleMusicQ.find((q) => q.region === '中国大陆') || {}).amount ?? 12.00, familySeats: 6, quotes: appleMusicQ },
-    { id: 'pw_microsoft_365', sourceLabel: 'Microsoft 365 官网网页版', primaryCurrency: 'CNY',
-      primaryAmount: (m365Q.find((q) => q.region === '中国大陆') || {}).amount ?? 39.80, familySeats: 6, quotes: m365Q },
+
   ];
 }
 
-async function mergeAllServices(env, freshBatchIdx = null, freshBatchItems = null) {
+async function mergeAllServices(env, freshBatchIdx = null, freshBatchItems = null, officialOnly = false) {
   const byId = {};
+  let feeds = [];
   for (const fallback of getFallbackCatalog()) {
     byId[fallback.id] = fallback;
   }
   if (env && env.PRICE_HISTORY) {
-    for (let idx = 0; idx < 3; idx++) {
+    for (let idx = 0; idx < 4; idx++) {
       if (idx === freshBatchIdx) continue;
       try {
         const stored = await env.PRICE_HISTORY.get(`${KV_BATCH_PREFIX}${idx}${KV_BATCH_SUFFIX}`, { type: 'json' });
         if (Array.isArray(stored)) {
           for (const item of stored) {
-            if (item && item.id) byId[item.id] = item;
+            if (item?.feeds) feeds.push(...item.feeds);
+            else if (item && item.id) byId[item.id] = item;
           }
         }
       } catch (_) {}
@@ -1001,10 +1236,12 @@ async function mergeAllServices(env, freshBatchIdx = null, freshBatchItems = nul
   }
   if (Array.isArray(freshBatchItems)) {
     for (const item of freshBatchItems) {
-      if (item && item.id) byId[item.id] = item;
+      if (item?.feeds) feeds.push(...item.feeds);
+      else if (item && item.id) byId[item.id] = item;
     }
   }
-  return SERVICE_ORDER.map((id) => byId[id]).filter(Boolean);
+  const items = SERVICE_ORDER.map(id => byId[id]);
+  return officialOnly ? items : applySources(items, feeds);
 }
 
 async function loadHistoryStore(env) {
@@ -1038,16 +1275,17 @@ async function snapshotPricesToKv(env, items) {
   for (const item of items) {
     // 1. Primary history
     const arr = Array.isArray(store.primary[item.id]) ? store.primary[item.id] : [];
-    const hasLive = item.quotes.some((q) => q.live);
+    const primary = item.quotes.find(q => q.currency === item.primaryCurrency && q.amount === item.primaryAmount);
+    const hasLive = Boolean(primary?.live);
     const point = {
       date: today,
       price: item.primaryAmount,
-      note: hasLive ? 'CF 官网网页版实抓' : 'CF 每日价格快照',
+      source: primary?.source || 'ref', note: SOURCE_LABELS[primary?.source || 'ref'],
       live: hasLive,
     };
     const existingIdx = arr.findIndex((p) => p.date === today);
     if (existingIdx >= 0) {
-      if (arr[existingIdx].price !== point.price || (!arr[existingIdx].live && point.live)) {
+      if (arr[existingIdx].price !== point.price || arr[existingIdx].source !== point.source) {
         arr[existingIdx] = point;
         mutated = true;
       }
@@ -1069,12 +1307,12 @@ async function snapshotPricesToKv(env, items) {
       const rPt = {
         date: today,
         price: q.amount,
-        note: q.live ? '官网实抓' : '参考基准',
+        source: q.source, currency: q.currency, note: SOURCE_LABELS[q.source],
         live: Boolean(q.live),
       };
       const rIdx = rArr.findIndex((p) => p.date === today);
       if (rIdx >= 0) {
-        if (rArr[rIdx].price !== rPt.price || (!rArr[rIdx].live && rPt.live)) {
+        if (rArr[rIdx].price !== rPt.price || rArr[rIdx].source !== rPt.source) {
           rArr[rIdx] = rPt;
           mutated = true;
         }
@@ -1107,6 +1345,7 @@ function buildPricesPayload(items, historyStore, kvEnabled, cached = false) {
     const regHist = (historyStore.regions && historyStore.regions[item.id]) || {};
     const entry = {
       id: item.id,
+      sourcesUsed: item.sourcesUsed,
       sourceLabel: item.sourceLabel,
       primaryCurrency: item.primaryCurrency,
       primaryAmount: item.primaryAmount,
@@ -1120,12 +1359,20 @@ function buildPricesPayload(items, historyStore, kvEnabled, cached = false) {
     return entry;
   });
 
+  const officialLiveCount = items.reduce((a, i) => a + i.quotes.filter(q => q.source === 'official').length, 0);
   const liveQuoteCount = items.reduce((a, i) => a + i.quotes.filter((q) => q.live).length, 0);
   const totalQuoteCount = items.reduce((a, i) => a + i.quotes.length, 0);
 
   return {
     ok: true,
-    source: kvEnabled ? 'Cloudflare Worker + KV 官网实时抓取 (v3)' : 'Cloudflare Worker 官网实时抓取 (v3)',
+    source: 'Subly Price Engine v2.2',
+    auxPoolCount: AUX_SOURCE_POOL.length,
+    dataSources: Object.values(SOURCE_LABELS).filter(label => items.some(i => i.sourcesUsed.includes(label))),
+    sourceLinks: Object.fromEntries(AUX_SOURCE_POOL.filter(site => items.some(i => i.sourcesUsed.includes(site.label)))
+      .map(site => [site.key, site.link || new URL(site.url).origin + '/'])),
+    officialLiveCount,
+    auxLiveCount: liveQuoteCount - officialLiveCount,
+    refCount: totalQuoteCount - liveQuoteCount,
     kvEnabled,
     cached,
     updatedAt: new Date().toISOString(),
@@ -1215,16 +1462,16 @@ export default {
       return jsonResponse({
         ok: true,
         service: 'subly-price-history',
-        version: '3.0',
+        version: '2.2',
         kvEnabled,
-        endpoints: ['/api/prices', '/api/prices/history', '/api/rates', '/api/refresh?batch=0|1|2'],
+        endpoints: ['/api/prices', '/api/prices/history', '/api/rates', '/api/refresh?batch=0|1|2|3'],
       }, 200, 60);
     }
 
     if (path === '/api/refresh') {
       const batchParam = Number(url.searchParams.get('batch'));
-      const batchIdx = Number.isInteger(batchParam) && batchParam >= 0 && batchParam <= 2 ? batchParam : 0;
-      const freshBatchItems = await collectBatch(batchIdx);
+      const batchIdx = Number.isInteger(batchParam) && batchParam >= 0 && batchParam <= 3 ? batchParam : 0;
+      const freshBatchItems = await collectBatch(batchIdx, env);
       if (kvEnabled) {
         await env.PRICE_HISTORY.put(
           `${KV_BATCH_PREFIX}${batchIdx}${KV_BATCH_SUFFIX}`,
@@ -1247,6 +1494,9 @@ export default {
         serviceCount: payload.serviceCount,
         countryCount: payload.countryCount,
         liveQuoteCount: payload.liveQuoteCount,
+        officialLiveCount: payload.officialLiveCount,
+        auxLiveCount: payload.auxLiveCount,
+        refCount: payload.refCount,
         totalQuoteCount: payload.totalQuoteCount,
       }, 200, 0);
     }
@@ -1262,8 +1512,8 @@ export default {
         } catch (_) {}
       }
       const batchParam = Number(url.searchParams.get('batch'));
-      const batchIdx = Number.isInteger(batchParam) && batchParam >= 0 && batchParam <= 2 ? batchParam : 1;
-      const freshBatchItems = await collectBatch(batchIdx);
+      const batchIdx = Number.isInteger(batchParam) && batchParam >= 0 && batchParam <= 3 ? batchParam : 1;
+      const freshBatchItems = await collectBatch(batchIdx, env);
       if (kvEnabled) {
         ctx.waitUntil(
           env.PRICE_HISTORY.put(
@@ -1323,8 +1573,8 @@ export default {
 
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
-      const batchIdx = new Date().getUTCHours() % 3;
-      const freshBatchItems = await collectBatch(batchIdx);
+      const batchIdx = new Date(event.scheduledTime ?? Date.now()).getUTCHours() % 4;
+      const freshBatchItems = await collectBatch(batchIdx, env);
       if (env && env.PRICE_HISTORY) {
         await env.PRICE_HISTORY.put(
           `${KV_BATCH_PREFIX}${batchIdx}${KV_BATCH_SUFFIX}`,

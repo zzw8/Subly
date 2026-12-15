@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_原创独立开发-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.3.0-10B981?style=for-the-badge" alt="v1.3.0" />
+  <img src="https://img.shields.io/badge/Release-v1.3.1-10B981?style=for-the-badge" alt="v1.3.1" />
   <img src="https://img.shields.io/badge/Price-¥0_永久免费-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 官方网站 & 在线交互体验](https://subly.abits.top/)　·　[📦 GitHub Releases 下载 (`v1.3.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官网直链下载](https://subly.abits.top/#release)**
+**[🌐 官方网站 & 在线交互体验](https://subly.abits.top/)　·　[📦 GitHub Releases 下载 (`v1.3.1`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官网直链下载](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,7 +62,7 @@
 
 ---
 
-## ⚙️ 具体功能清单（v1.3.0）
+## ⚙️ 具体功能清单（v1.3.1）
 
 ### 1. 🪪 3D 液态玻璃卡包与 60+ 服务模板
 - **三种视图自由切换**：支持 **3D 螺旋卡包**、**完整平铺**、**紧凑列表视图**，伴随跟手触压缩放与细腻震动反馈。
@@ -80,11 +80,10 @@
 - **实时倒计时卡片**：下一笔扣费倒计时精确到秒（`天 时:分:秒`），配合周期进度条直观掌握距下次扣款的时间比例。
 - **月历 / 年历双视图**：年历热力图一览全年 12 个月账单分布；点选具体某天可查看当期金额、今年累计实付及首次订阅至今的连续时长。
 
-### 4. 📉 价格监控 2.0：18 款服务 × 全量 26 国同屏比价
-- **18 款全球热门服务监控**：涵盖 ChatGPT（Plus / Go / Business）、Claude Pro/Max、Spotify（24 国实抓）、Apple Music（21 国实抓）、Netflix 4K（25 国实抓）、iCloud+ 200GB（24 国实抓）、YouTube Premium、Disney+、Google AI Pro、Microsoft 365、Cursor、GitHub Copilot、Obsidian、1Password、Notion、Dropbox。
-- **全量 26 国筛选、家庭人均与分地区走势**：支持 26 国快捷筛选条、**个人版 / 家庭组人均 AA** 一键切换、**原币 / 折合主币双视角**图表，以及按国家独立切换历史曲线并追溯任意历史日期价格。
-- **Cloudflare Worker 分片抓取 + KV 每日快照**：通过分片定时采集与 KV 分地区历史归档，拖动折线图或打开 **「历史查价」** 日期选择器即可回溯任意日期报价。
-- **全量 26 国官方汇率联动比价**：支持切换 `全部 / 常用区 / 低价区`，自动折算为主币种并高亮「最低价」与相比标准区省钱比例。
+### 4. 📉 价格监控 2.1：CF 官网直抓为主 + 10 站容灾补全
+- **18 款全球热门服务监控**：涵盖 ChatGPT（Plus / Go / Business）、Claude Pro/Max、Spotify、Apple Music、Netflix 4K、iCloud+、YouTube Premium、Disney+、Google AI Pro、Microsoft 365、Cursor、GitHub Copilot、Obsidian、1Password、Notion、Dropbox。
+- **CF Worker 官网直抓为主 + 10 站容灾单源切换**：内置 10 个第三方价格监测池（AI价网 `aiprice.club`、Geopriced、Subscription Land、Subpricing、Evendeals、Converterhub、Subsaver、Global App Store Price Index、PlanTrack、YouFundCEO），每个服务按容灾优先级仅启用 1 个有效辅助源补全官网直抓盲区，底部精简单行标注来源，页面更清爽。
+- **优雅 ISO 货币排版、26 国筛选、家庭人均与分地区走势**：小众/低价区货币自动切换 `TRY 899` / `PHP 1,450` / `INR 2,099` 对齐排版（自动省去整数 `.00`），支持 `实抓 · 参考` 计数、个人/家庭人均切换、原币/折合主币双视角与分地区历史查价。
 
 ### 5. 🌍 26 国官方实时汇率引擎
 - 接入 **欧洲央行 ECB (Frankfurter)** 与 **Open ER-API** 双重权威接口（经 `Cloudflare Worker` 主源 + `subly.abits.top` 备源），支持 **11 个常用货币 + 15 个低价区货币**共 **26 种货币**自动联网校准，并提供离线兜底汇率与自定义微调弹窗。
@@ -102,21 +101,22 @@
 
 ### 8. 💳 多预存钱包、本地闹钟提醒与全量三语
 - **多预存钱包**：管理礼品卡、外币虚拟卡及各类储值账户，支持多套精选钱包封面皮肤，关联订阅扣款时自动更新可用余额。
-- **原生续费灵动岛胶囊 & 本地精准提醒**：通过 Kotlin `AlarmManager` 与 Android 16 Promoted Ongoing (`Live Updates`) 在 **续费当天将同一天全部待续费应用图标同屏渲染到灵动岛/实时胶囊中**（多款应用自动等比缩小排布，设置页可一键预览）；同时彻底修复部分启动器桌面小组件名称末尾出现空括号 `()` 的问题。
-- **防覆盖数据安全保护 + 简/繁/En 三语**：每次更新覆盖安装与初始化都会自动保护并校验现有 SQLite 数据不被示例覆盖，同时自动保存本地安全快照；内置应用内自动更新推送（进度条 + SHA-256 校验安装）与 `.json` 备份导入导出。
+- **原生顶部悬浮灵动岛胶囊 & 清爽通知提醒**：支持在续费当天弹出真正贴合顶部挖孔的纯黑悬浮灵动岛胶囊（所有待续费应用图标自适应缩小排布，轻点平滑展开液态玻璃卡片），配合 Android 16 Promoted Ongoing 原生清爽通知；同时修复部分启动器桌面小组件空括号 `()` 问题。
+- **国内极速更新（arm64 瘦身 + 4 线程断点续传 + 自动删包）**：App 内更新按 CPU 架构自动拉取 `21.44 MB` 的 `arm64-v8a` 轻量包，支持 4 路镜像测速择优、4 线程 HTTP `Range` 分片下载、SHA-256 严格校验以及更新重启后自动清理旧安装包缓存；并保留防更新覆盖本地 SQLite 安全快照护栏。
 
 ---
 
-## 📦 下载与校验（v1.3.0）
+## 📦 下载与校验（v1.3.1）
 
-- **CDN 直链极速下载（v1.3.0）**：[`Subly-v1.3.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.0.apk)
+- **轻量版推荐（arm64-v8a，体积减少 64%）**：[`Subly-v1.3.1-arm64.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1-arm64.apk)（`21.44 MB` / `22,482,209` 字节）
+- **全架构通用版（Universal）**：[`Subly-v1.3.1.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.3.1.apk)（`59.54 MB` / `62,433,631` 字节）
 - **GitHub Releases**：[`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **官方网站直下**：[`https://subly.abits.top/`](https://subly.abits.top/)
-- **安装包大小**：`59.53 MB`（`62,417,207` 字节）
 - **适用系统**：Android 7.0+（API 24+）
 - **SHA-256 校验码**：
   ```text
-  209a075f57c05be9edf9e6f6aa9aeec76baebb0998d7115f9b64c77d09f464e9
+  arm64-v8a : c653fab979fba693e73b3a169ef56614c82f9e9f36a0b1ea616a80b130295075
+  universal : bf954bc16c2c24bd49bc6b9bdfe4d8b62e6c7e20cce2cc86e01989c6f920d3b6
   ```
 
 > 提示：当前 APK 使用 Android Debug 证书签名，安装前请核对上方 SHA-256 校验码。

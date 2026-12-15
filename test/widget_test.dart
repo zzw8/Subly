@@ -146,6 +146,55 @@ void main() {
     });
   });
 
+  test('ISO prices trim only whole amounts when requested', () {
+    String price(double amount, String code) =>
+        CurrencyService.format(amount, code, trimZeroDecimals: true);
+    expect(price(899, 'TRY'), 'TRY 899');
+    expect(price(1450, 'PHP'), 'PHP 1,450');
+    expect(price(2099, 'INR'), 'INR 2,099');
+    expect(price(99.9, 'MYR'), 'MYR 99.90');
+    expect(price(12.99, 'USD'), r'$12.99');
+    expect(CurrencyService.format(899, 'TRY'), 'TRY 899.00');
+    expect(price(42, 'HKD'), r'HK$ 42');
+  });
+
+  test('live sources survive merge, manual edits and JSON cache', () {
+    final item = PriceWatchPresets.initialItems().first;
+    final result = PriceMonitorService.parsePricesResponse(jsonEncode({
+      'services': {item.id: {'sourcesUsed': ['Official', 'Geopriced']}},
+      'dataSources': ['Official', 'Geopriced', 'Subscription Land'],
+      'officialLiveCount': 3,
+      'auxLiveCount': 2,
+    }))!;
+    expect(result.officialLiveCount, 3);
+    expect(result.auxLiveCount, 2);
+    expect(result.dataSources.last, 'Subscription Land');
+    final merged = item.mergeLivePayload(result.servicesById[item.id]!);
+    final saved = merged.copyWithPrice(19).mergeLivePayload({}).toJson();
+    expect(PriceWatchItem.fromJson(jsonDecode(jsonEncode(saved))).sourcesUsed,
+        ['Official', 'Geopriced']);
+  });
+
+  test('ABI mirrors, checksums and sizes stay together', () {
+    final mirrors = ['https://a.example/app.apk', 'https://b.example/app.apk'];
+    final raw = jsonEncode({
+      'versionName': '1.3.1',
+      'apkUrl': 'https://example.com/legacy.apk',
+      'abiApks': {
+        'arm64-v8a': {'urls': mirrors, 'sha256': 'a' * 64, 'fileSizeBytes': 123},
+        'universal': {'urls': ['https://example.com/all.apk'], 'sha256': 'b' * 64},
+      },
+    });
+    final release = UpdateService.parseManifestJson(raw,
+        supportedAbis: ['arm64-v8a', 'armeabi-v7a'])!;
+    expect(release.abiApks['arm64-v8a']!.urls, mirrors);
+    expect(release.urls, mirrors);
+    expect(release.apkUrl, mirrors.first);
+    expect(release.sha256, 'a' * 64);
+    expect(release.fileSizeBytes, 123);
+    expect(UpdateService.parseManifestJson(raw)!.sha256, 'b' * 64);
+  });
+
   group('CurrencyService (26 Currencies incl. 15 Low-Price Regions)', () {
     test('supports 26 currencies including PHP and 14 other low-price currencies', () {
       expect(CurrencyService.supportedCurrencies.length, 26);
@@ -904,6 +953,13 @@ void main() {
       final store = AppStore(db: db, skipPrefs: true);
       await store.load();
 
+      final first = PriceWatchPresets.initialItems().first.mergeLivePayload({
+        'sourcesUsed': ['Official', 'Geopriced'],
+      });
+      SharedPreferences.setMockInitialValues({
+        'cardnest_price_watch_v4': jsonEncode([first.toJson()]),
+        'cardnest_price_watch_sync_v4': DateTime.now().toIso8601String(),
+      });
       for (final loc in const [
         Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
         Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
@@ -930,6 +986,25 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 200));
         expect(tester.takeException(), isNull);
+        final prefix = loc.languageCode == 'en'
+            ? 'Sources: Official web'
+            : loc.scriptCode == 'Hant' ? '資料來源：官網直抓' : '数据来源：官网直抓';
+        final badge = loc.languageCode == 'en'
+            ? ' live · '
+            : loc.scriptCode == 'Hant' ? ' 實抓 · ' : ' 实抓 · ';
+        expect(find.textContaining(badge), findsOneWidget);
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+        final footer = find.textContaining(prefix);
+        for (var page = 0; page < 80 && footer.evaluate().isEmpty; page++) {
+          scroll.position.jumpTo(scroll.position.pixels + 720);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        }
+        expect(footer, findsOneWidget);
+        expect(tester.widget<Text>(footer).style!.fontSize, 10);
+        expect(tester.widget<Text>(footer).maxLines, 1);
+        scroll.position.jumpTo(0);
+        await tester.pump();
       }
 
       // Toggle Family AA mode & select Turkey country chip
