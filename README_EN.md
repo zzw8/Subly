@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_Independent_Work-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.1.0-10B981?style=for-the-badge" alt="v1.1.0" />
+  <img src="https://img.shields.io/badge/Release-v1.1.1-10B981?style=for-the-badge" alt="v1.1.1" />
   <img src="https://img.shields.io/badge/Price-Free_Forever-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.1.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
+**[🌐 Official Website & Interactive Demo](https://subly.abits.top/)　·　[📦 GitHub Releases (`v1.1.1`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ Direct Website Download](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,7 +62,7 @@
 
 ---
 
-## ⚙️ Detailed Feature Specifications (v1.1.0)
+## ⚙️ Detailed Feature Specifications (`v1.1.1`)
 
 ### 1. 🪪 3D Liquid Glass Wallet & 58+ Brand Presets
 - **Three Switchable Views**: **3D Spiral Deck**, **Flat Cards**, and **Compact List**, paired with tactile press feedback.
@@ -81,7 +81,8 @@
 - **Month & Annual Heatmap Views**: Inspect monthly charge density across all 12 months, plus per-subscription YTD total and months subscribed.
 
 ### 4. 📉 Live Web Price Watch, Historical Date Lookup & 15 Low-Price Regions
-- **9 Monitored Global Services**: ChatGPT Plus, Claude Pro, Google AI Pro, Spotify, YouTube Premium, Netflix 4K, iCloud+ 200GB, Cursor Pro, and Obsidian Sync.
+- **9 Monitored Global Services (6 Live-Scraped from Official Web Pages)**: Covers ChatGPT Plus, Claude Pro (3 official web tiers live), Google AI Pro, Spotify (18 regions live), YouTube Premium, Netflix 4K (16 official Help Center regions live), iCloud+ 200GB (17 Apple regions live), Cursor (Plus/Premium/Super tiers live), and Obsidian Sync (annual/monthly live).
+- **Search, Subscribed Filter, Savings & 1-Tap Add**: Search by service/region/currency, filter by "Mine" (subscribed), view `% Saved` badges vs. benchmark region, clear `Live / Ref` source pills, quick history date presets (`7D / 30D / 90D / All-time low`), and tap any regional quote to prefill the Add Subscription form.
 - **Cloudflare Worker + KV Snapshots**: Scrapes live official web pricing and stores daily snapshots; drag the interactive step-line chart or open the **History Lookup** date picker to query any past date.
 - **15 Low-Price Regions Compared Live**: Converts every region automatically into your primary currency with `All / Common / Low-Price` filters across **Philippines (`PHP`), Turkey (`TRY`), Nigeria (`NGN`), India (`INR`), Argentina (`ARS`), Ukraine (`UAH`), Brazil (`BRL`), Pakistan (`PKR`), Egypt (`EGP`), Indonesia (`IDR`), Malaysia (`MYR`), Thailand (`THB`), Vietnam (`VND`), South Africa (`ZAR`), and Colombia (`COP`)**, highlighting live-fetched quotes and the cheapest store.
 
@@ -97,7 +98,7 @@
   1. **2×2 Compact Monthly Card**: Monthly/AA total, active count, privacy-mask aware.
   2. **4×2 Upcoming Renewals List**: Next scheduled charges with AA tags and due dates.
   3. **4×1 Next-Due Capsule Strip**: Sleek countdown strip showing days left and bill amount.
-- Preview all 3 sizes inside **Settings → Home Widgets** and pin directly to your Android launcher in one tap.
+- Preview all 3 sizes inside **Settings → Home Widgets** and pin directly to your Android launcher in one tap (`v1.1.1` fixes `RemoteViews` inflation compatibility across launchers using `<FrameLayout>` containers and lightweight PNG icons).
 
 ### 8. 💳 Prepaid Wallets, Local Reminders & Trilingual UI
 - **Multi-Prepaid Wallets**: Manage gift cards and virtual cards with custom leather/glass covers and automatic balance deductions.
@@ -106,16 +107,16 @@
 
 ---
 
-## 📦 Download & Verification (`v1.1.0`)
+## 📦 Download & Verification (`v1.1.1`)
 
-- **Direct CDN Download (`v1.1.0`)**: [`Subly-v1.1.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.0.apk)
+- **Direct CDN Download (`v1.1.1`)**: [`Subly-v1.1.1.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.1.apk)
 - **GitHub Releases**: [`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **Official Website**: [`https://subly.abits.top/`](https://subly.abits.top/)
-- **APK Size**: `58.72 MB` (`61,576,007 bytes`)
+- **APK Size**: `58.84 MB` (`61,695,679 bytes`)
 - **Minimum Android**: Android 7.0+ (`API 24+`)
 - **SHA-256 Checksum**:
   ```text
-  9727a8e12b2f284ad0c1b1fa68af950416dbc412b0823b8e63bb7e44c95ba31b
+  64cab6c1e6abc35d9bf0a93ba16ea5545bad549c8f4f3a20f72ec6fa50a65a3b
   ```
 
 > Note: Signed with the Android Debug key; please verify the SHA-256 digest above prior to installation.

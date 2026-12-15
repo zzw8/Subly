@@ -15,12 +15,12 @@
 <p>
   <img src="https://img.shields.io/badge/Original-100%25_原創獨立開發-0A84FF?style=for-the-badge" alt="100% Original" />
   <img src="https://img.shields.io/badge/Android-7.0%2B_(API_24%2B)-16A34A?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/Release-v1.1.0-10B981?style=for-the-badge" alt="v1.1.0" />
+  <img src="https://img.shields.io/badge/Release-v1.1.1-10B981?style=for-the-badge" alt="v1.1.1" />
   <img src="https://img.shields.io/badge/Price-¥0_永久免費-F59E0B?style=for-the-badge" alt="Free Forever" />
   <img src="https://img.shields.io/badge/Languages-简体_%7C_繁體_%7C_EN-06B6D4?style=for-the-badge" alt="Trilingual" />
 </p>
 
-**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.1.0`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
+**[🌐 官方網站 & 線上互動體驗](https://subly.abits.top/)　·　[📦 GitHub Releases 下載 (`v1.1.1`)](https://github.com/zzw8/Subly/releases/latest)　·　[⬇️ 官網直鏈下載](https://subly.abits.top/#release)**
 
 </div>
 
@@ -62,7 +62,7 @@
 
 ---
 
-## ⚙️ 具體功能清單（v1.1.0）
+## ⚙️ 具體功能清單（v1.1.1）
 
 ### 1. 🪪 3D 液態玻璃卡包與 58+ 服務範本
 - **三種檢視自由切換**：支援 **3D 螺旋卡包**、**完整平鋪**、**緊湊列表檢視**，伴隨跟手觸壓縮放與細膩震動回饋。
@@ -81,7 +81,8 @@
 - **月曆 / 年曆雙檢視**：年曆熱力圖一覽全年 12 個月帳單分佈；點選特定日期可查看當期金額、今年累計實付及首次訂閱至今的連續時長。
 
 ### 4. 📉 官網網頁價監控、歷史日期查價與 15 大低價區
-- **9 大高頻海外訂閱監控**：涵蓋 ChatGPT Plus、Claude Pro、Google AI Pro、Spotify、YouTube Premium、Netflix 4K、iCloud+ 200GB、Cursor Pro、Obsidian Sync。
+- **9 大高頻海外訂閱監控（6 項官網即時抓取）**：涵蓋 ChatGPT Plus、Claude Pro（官網 3 檔實抓）、Google AI Pro、Spotify（18 區實抓）、YouTube Premium、Netflix 4K（16 區說明中心實抓）、iCloud+ 200GB（17 區 Apple 官方頁實抓）、Cursor（Plus/Premium/Super 實抓）、Obsidian Sync（年付/月付實抓）。
+- **搜尋篩選、省錢比例與一鍵記帳**：支援依服務/地區/幣種即時搜尋、「已訂閱」篩選、相對基準區省 xx% 徽章、`實抓 / 參考` 資料來源標記、快捷歷史日期（7天前/30天前/90天前/史低日），點選任意地區報價即可一鍵帶入記帳頁面。
 - **Cloudflare Worker + KV 每日快照**：自動抓取官網網頁版公開定價並每日定時存檔；支援在走勢圖拖動游標或開啟 **「歷史查價」** 日期選擇器，追溯**任意歷史日期**的價格。
 - **15 大低價區同屏比價**：按即時匯率全部折算為主幣種，支援切換 `全部 / 常用區 / 低價區`，覆蓋 **菲律賓 (PHP)、土耳其 (TRY)、奈及利亞 (NGN)、印度 (INR)、阿根廷 (ARS)、烏克蘭 (UAH)、巴西 (BRL)、巴基斯坦 (PKR)、埃及 (EGP)、印尼 (IDR)、馬來西亞 (MYR)、泰國 (THB)、越南 (VND)、南非 (ZAR)、哥倫比亞 (COP)**，自動標記即時抓取與「最低區」。
 
@@ -97,7 +98,7 @@
   1. **2×2 緊湊月均卡片**：月均/AA 總支出、活躍數量、隱私遮罩自動同步。
   2. **4×2 即將續費清單**：顯示未來待扣款佇列、AA 標記與對應日期。
   3. **4×1 倒數膠囊條**：桌面橫條直覺顯示下一筆扣費倒數計時與金額。
-- 支援於 App 內 **設定 → Android 桌面小工具** 即時預覽樣式並一鍵釘選（Pin）至系統桌面。
+- 支援於 App 內 **設定 → Android 桌面小工具** 即時預覽樣式並一鍵釘選（Pin）至系統桌面（`v1.1.1` 已採用純 `FrameLayout` + 輕量 PNG 重構小工具，徹底修復部分機型載入異常問題）。
 
 ### 8. 💳 多預存錢包、本地鬧鐘提醒與全量三語
 - **多預存錢包**：管理禮品卡、外幣虛擬卡及各類儲值帳戶，支援多套精選錢包封面皮膚，關聯訂閱扣款時自動更新可用餘額。
@@ -106,16 +107,16 @@
 
 ---
 
-## 📦 下載與校驗（v1.1.0）
+## 📦 下載與校驗（v1.1.1）
 
-- **CDN 直鏈高速下載（v1.1.0）**：[`Subly-v1.1.0.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.0.apk)
+- **CDN 直鏈高速下載（v1.1.1）**：[`Subly-v1.1.1.apk`](https://l4fu6yphqiyksnlg.public.blob.vercel-storage.com/Subly-v1.1.1.apk)
 - **GitHub Releases 下載**：[`https://github.com/zzw8/Subly/releases/latest`](https://github.com/zzw8/Subly/releases/latest)
 - **官方網站直下**：[`https://subly.abits.top/`](https://subly.abits.top/)
-- **安裝包大小**：`58.72 MB`（`61,576,007` 位元組）
+- **安裝包大小**：`58.84 MB`（`61,695,679` 位元組）
 - **適用系統**：Android 7.0+（API 24+）
 - **SHA-256 校驗碼**：
   ```text
-  9727a8e12b2f284ad0c1b1fa68af950416dbc412b0823b8e63bb7e44c95ba31b
+  64cab6c1e6abc35d9bf0a93ba16ea5545bad549c8f4f3a20f72ec6fa50a65a3b
   ```
 
 > 提示：目前 APK 使用 Android Debug 憑證簽章，安裝前請核對上方 SHA-256 校驗碼。
